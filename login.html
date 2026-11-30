@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ورود به ابزارهای توسعه</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  background: linear-gradient(135deg, #f0f4f8 0%, #e0e7ff 100%);
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.login-box {
+  width: 100%; max-width: 420px;
+  background: white; border-radius: 24px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.12);
+  padding: 36px 28px;
+}
+.login-box h1 { font-size: 1.5rem; text-align: center; color: #1e293b; margin-bottom: 6px; }
+.login-box .sub { text-align: center; color: #64748b; font-size: 0.85rem; margin-bottom: 26px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.form-group label { font-weight: 600; color: #475569; font-size: 0.88rem; }
+.form-group input {
+  padding: 11px 14px; border: 2px solid #e2e8f0; border-radius: 10px;
+  font-size: 0.95rem; font-family: inherit; transition: 0.2s;
+}
+.form-group input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
+.remember-row { display: flex; align-items: center; gap: 8px; margin: 6px 0 18px; font-size: 0.85rem; color: #475569; }
+.remember-row input { accent-color: #2563eb; }
+.login-btn {
+  width: 100%; padding: 12px; border: none; border-radius: 12px;
+  background: #2563eb; color: white; font-family: inherit;
+  font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.2s;
+}
+.login-btn:hover { background: #1d4ed8; }
+.error-msg {
+  background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca;
+  border-radius: 10px; padding: 10px 14px; font-size: 0.85rem;
+  margin-bottom: 14px; display: none;
+}
+.error-msg.show { display: block; }
+.hint {
+  background: #f0f9ff; border: 1px solid #e0f2fe; color: #1e40af;
+  border-radius: 10px; padding: 10px 14px; font-size: 0.78rem;
+  margin-top: 18px; line-height: 1.7;
+}
+</style>
+</head>
+<body>
+<div class="login-box">
+  <h1>🔐 ورود به ابزارهای توسعه</h1>
+  <p class="sub">برای ادامه، اطلاعات کاربری خود را وارد کنید</p>
+
+  <div class="error-msg" id="errorMsg"></div>
+
+  <form id="loginForm" autocomplete="off">
+    <div class="form-group">
+      <label for="username">نام کاربری</label>
+      <input type="text" id="username" dir="ltr" placeholder="admin" required autofocus>
+    </div>
+    <div class="form-group">
+      <label for="password">رمز عبور</label>
+      <input type="password" id="password" dir="ltr" placeholder="••••••••" required>
+    </div>
+    <label class="remember-row">
+      <input type="checkbox" id="rememberMe">
+      <span>مرا به خاطر بسپار (یک هفته)</span>
+    </label>
+    <button type="submit" class="login-btn">ورود</button>
+  </form>
+
+</div>
+
+<script src="auth.js"></script>
+<script>
+(function() {
+  'use strict';
+
+  // اگر از قبل لاگین است، مستقیم برود به مقصد
+  if (window.Auth && window.Auth.isLoggedIn()) {
+    const params = new URLSearchParams(window.location.search);
+    const redirect = params.get('redirect') || window.Auth.config.HOME_PAGE;
+    window.location.replace(redirect);
+    return;
+  }
+
+  const form = document.getElementById('loginForm');
+  const errorMsg = document.getElementById('errorMsg');
+
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    errorMsg.classList.remove('show');
+
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+    const rememberMe = document.getElementById('rememberMe').checked;
+
+    const result = window.Auth.login(username, password, rememberMe);
+
+    if (!result.ok) {
+      errorMsg.textContent = '❌ ' + result.error;
+      errorMsg.classList.add('show');
+      return;
+    }
+
+    // هدایت به مقصد
+    const params = new URLSearchParams(window.location.search);
+    const redirect = params.get('redirect') || window.Auth.config.HOME_PAGE;
+    window.location.replace(redirect);
+  });
+})();
+</script>
+</body>
+</html>

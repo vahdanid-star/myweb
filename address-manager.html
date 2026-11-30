@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مدیریت آدرس‌ها</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f4f8; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+.container { max-width: 900px; width: 100%; background: white; border-radius: 28px; box-shadow: 0 12px 30px rgba(0,0,0,0.1); padding: 30px 25px; margin-top: 20px; }
+.back-link { display: inline-block; margin-bottom: 20px; color: #2563eb; text-decoration: none; font-weight: 600; cursor: pointer; font-size: 1rem; }
+.back-link:hover { text-decoration: underline; }
+h1 { font-size: 1.8rem; font-weight: 600; color: #1e293b; text-align: center; margin-bottom: 10px; }
+.subtitle { text-align: center; color: #64748b; margin-bottom: 25px; }
+
+/* وضعیت‌ها */
+.status-panel { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 18px; margin-bottom: 20px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 8px; }
+.status-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.status-row .label { color: #475569; font-weight: 600; }
+.status-row .value { color: #0f172a; font-weight: 700; }
+.status-row .value.ok { color: #16a34a; }
+.status-row .value.warn { color: #f59e0b; }
+.status-row .value.err { color: #dc2626; }
+.status-row .btn-mini { padding: 5px 12px; border-radius: 8px; border: none; background: #2563eb; color: white; font-family: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+.status-row .btn-mini:hover { background: #1d4ed8; }
+.status-row .btn-mini.gray { background: #64748b; }
+.status-row .btn-mini.gray:hover { background: #475569; }
+
+/* فرم */
+.form-container { background: #f8fafc; border-radius: 16px; padding: 20px; margin-bottom: 25px; border: 1px solid #e2e8f0; }
+.form-container h3 { color: #0f172a; margin-bottom: 15px; font-size: 1.1rem; }
+.form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.form-group label { font-weight: 600; color: #475569; font-size: 0.9rem; }
+.form-group input, .form-group select, .form-group textarea { padding: 10px 14px; border: 1px solid #d1d9e6; border-radius: 10px; font-size: 0.95rem; transition: 0.2s; font-family: inherit; }
+.form-group textarea { resize: vertical; min-height: 60px; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.btn { padding: 10px 24px; border: none; border-radius: 40px; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-primary { background: #2563eb; color: white; }
+.btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+.btn-success { background: #16a34a; color: white; }
+.btn-success:hover:not(:disabled) { background: #15803d; }
+.btn-danger { background: #dc2626; color: white; }
+.btn-danger:hover:not(:disabled) { background: #b91c1c; }
+.btn-warning { background: #f59e0b; color: white; }
+.btn-warning:hover:not(:disabled) { background: #d97706; }
+.btn-outline { background: transparent; border: 1px solid #cbd5e1; color: #1e293b; }
+.btn-outline:hover:not(:disabled) { background: #f1f5f9; }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; }
+.btn-xs { padding: 4px 10px; font-size: 0.72rem; border-radius: 8px; }
+.form-actions { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+
+/* لیست */
+.list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+.list-header h3 { font-size: 1.05rem; color: #0f172a; }
+.list-header .count { background: #dbeafe; color: #1e40af; padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; }
+.filters { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; }
+.filters input, .filters select { padding: 9px 14px; border: 1px solid #d1d9e6; border-radius: 10px; font-size: 0.85rem; font-family: inherit; }
+.filters input { flex: 1; min-width: 150px; }
+.filters input:focus, .filters select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+
+.address-item { background: #f8fafc; border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; transition: 0.2s; }
+.address-item:hover { border-color: #94a3b8; background: #f1f5f9; }
+.address-item .info { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 200px; }
+.address-item .info .name { font-weight: 700; color: #0f172a; font-size: 1rem; }
+.address-item .info .url { color: #2563eb; font-family: 'Courier New', monospace; font-size: 0.82rem; word-break: break-all; direction: ltr; text-align: left; }
+.address-item .info .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 0.72rem; color: #64748b; margin-top: 4px; }
+.address-item .info .badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 2px 10px; border-radius: 12px; font-size: 0.7rem; font-weight: 700; }
+.address-item .info .badge.dev { background: #dbeafe; color: #1e40af; }
+.address-item .info .badge.stg { background: #fef3c7; color: #92400e; }
+.address-item .info .badge.prd { background: #fee2e2; color: #991b1b; }
+.address-item .info .note { font-size: 0.78rem; color: #64748b; font-style: italic; margin-top: 2px; }
+.address-item .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.empty-state { text-align: center; color: #94a3b8; padding: 40px 20px; }
+.empty-state .icon { font-size: 3rem; margin-bottom: 10px; }
+
+/* صفحه‌بندی */
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+.pagination button {
+  min-width: 38px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #d1d9e6;
+  background: white;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.pagination button:hover:not(:disabled):not(.active) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+.pagination button.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: white;
+}
+.pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.pagination .dots {
+  padding: 0 4px;
+  color: #94a3b8;
+  font-weight: 700;
+}
+.pagination-info {
+  text-align: center;
+  color: #64748b;
+  font-size: 0.8rem;
+  margin-top: 10px;
+}
+
+/* Toast */
+.toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: white; padding: 12px 24px; border-radius: 12px; font-size: 0.9rem; opacity: 0; transform: translateY(20px); transition: all 0.3s ease; z-index: 999; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.success { background: #16a34a; }
+.toast.error { background: #dc2626; }
+.toast.info { background: #2563eb; }
+.toast.warning { background: #f59e0b; }
+
+/* نوتیفیکیشن بک‌آپ */
+.backup-prompt { position: fixed; bottom: 20px; left: 20px; background: white; border: 2px solid #2563eb; border-radius: 16px; padding: 16px 20px; box-shadow: 0 12px 30px rgba(0,0,0,0.15); z-index: 998; max-width: 380px; opacity: 0; transform: translateY(20px); transition: all 0.35s ease; }
+.backup-prompt.show { opacity: 1; transform: translateY(0); }
+.backup-prompt .title { font-weight: 700; color: #0f172a; margin-bottom: 6px; font-size: 0.95rem; }
+.backup-prompt .desc { color: #64748b; font-size: 0.82rem; margin-bottom: 12px; line-height: 1.5; }
+.backup-prompt .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.backup-prompt .btns button { padding: 8px 14px; border-radius: 10px; border: none; font-family: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.backup-prompt .btns .yes { background: #16a34a; color: white; }
+.backup-prompt .btns .yes:hover { background: #15803d; }
+.backup-prompt .btns .later { background: #f1f5f9; color: #334155; }
+.backup-prompt .btns .later:hover { background: #e2e8f0; }
+.backup-prompt .btns .never { background: transparent; color: #94a3b8; text-decoration: underline; }
+.backup-prompt .btns .never:hover { color: #64748b; }
+
+/* Modal Import */
+.modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+.modal-overlay.show { display: flex; }
+.modal { background: white; border-radius: 20px; padding: 28px; max-width: 480px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+.modal h3 { color: #0f172a; margin-bottom: 12px; font-size: 1.1rem; }
+.modal p { color: #64748b; font-size: 0.85rem; margin-bottom: 15px; line-height: 1.6; }
+.modal .radio-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.modal .radio-group label { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border: 2px solid #e2e8f0; border-radius: 10px; cursor: pointer; font-size: 0.88rem; font-weight: 600; color: #334155; }
+.modal .radio-group label:hover { border-color: #93c5fd; background: #f0f9ff; }
+.modal .radio-group input { accent-color: #2563eb; }
+.modal .btns { display: flex; gap: 10px; justify-content: flex-end; }
+.modal .summary { background: #f0f9ff; border-radius: 10px; padding: 12px 16px; margin-bottom: 18px; font-size: 0.82rem; color: #1e40af; line-height: 1.7; }
+.modal .summary strong { color: #0f172a; }
+
+@media (max-width: 550px) {
+  .container { padding: 20px 15px; }
+  .form-row { grid-template-columns: 1fr; }
+  .address-item { flex-direction: column; align-items: stretch; }
+  .backup-prompt { left: 10px; right: 10px; bottom: 10px; max-width: none; }
+}
+</style>
+<script src="auth.js"></script>
+</head>
+<body>
+
+<script src="auth.js"></script>
+<div class="container">
+  <a href="index.html" class="back-link">← بازگشت به منو</a>
+  <h1>📍 مدیریت آدرس‌های مورد نیاز</h1>
+  <p class="subtitle">افزودن، ویرایش و حذف آدرس‌ها با بک‌آپ خودکار</p>
+
+  <!-- پنل وضعیت -->
+  <div class="status-panel">
+    <div class="status-row">
+      <span class="label">💾 localStorage:</span>
+      <span class="value ok" id="lsStatus">✅ فعال</span>
+    </div>
+    <div class="status-row">
+      <span class="label">📁 بک‌آپ خودکار:</span>
+      <span class="value warn" id="backupStatus">⚠️ فعال نشده</span>
+      <button class="btn-mini" id="setupBackupBtn">راه‌اندازی</button>
+    </div>
+    <div class="status-row" id="backupInfoRow" style="display:none;">
+      <span class="label">🕐 آخرین بک‌آپ:</span>
+      <span class="value" id="lastBackupText">—</span>
+      <button class="btn-mini gray" id="changeFolderBtn">تغییر پوشه</button>
+    </div>
+  </div>
+
+  <!-- فرم -->
+  <div class="form-container">
+    <h3 id="formTitle">➕ افزودن آدرس جدید</h3>
+    <input type="hidden" id="editId" value="">
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="addressName">نام *</label>
+        <input type="text" id="addressName" placeholder="مثلاً: سرور توسعه" />
+      </div>
+      <div class="form-group">
+        <label for="addressEnv">محیط</label>
+        <select id="addressEnv">
+		  <option value="Services">Services</option>
+          <option value="Development">Development</option>
+          <option value="Staging">Staging</option>
+          <option value="Production">Production</option>
+          <option value="Local">Local</option>
+          <option value="Other">سایر</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="addressUrl">آدرس *</label>
+      <input type="text" id="addressUrl" placeholder="https://api.example.com" dir="ltr" />
+    </div>
+    <div class="form-group">
+      <label for="addressNote">توضیحات (اختیاری)</label>
+      <textarea id="addressNote" placeholder="مثلاً: فقط از طریق VPN قابل دسترسی است"></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" id="saveBtn">💾 ذخیره</button>
+      <button class="btn btn-outline" id="cancelBtn" style="display:none;">❌ انصراف</button>
+    </div>
+  </div>
+
+  <!-- لیست -->
+  <div class="list-header">
+    <h3>📋 لیست آدرس‌ها</h3>
+    <span class="count" id="countText">۰ آدرس</span>
+  </div>
+
+  <div class="filters">
+    <input type="text" id="searchInput" placeholder="🔍 جستجو..." />
+    <select id="envFilter">
+      <option value="">همه محیط‌ها</option>
+	  <option value="Services">Services</option>
+      <option value="Development">Development</option>
+      <option value="Staging">Staging</option>
+      <option value="Production">Production</option>
+      <option value="Local">Local</option>
+      <option value="Other">سایر</option>
+    </select>
+    <select id="sortSelect">
+      <option value="newest">جدیدترین</option>
+      <option value="oldest">قدیمی‌ترین</option>
+      <option value="name">نام (الفبا)</option>
+      <option value="env">محیط</option>
+    </select>
+  </div>
+
+  <div id="listContainer"></div>
+  <div id="paginationContainer"></div>
+
+  <!-- دکمه‌های بک‌آپ -->
+  <div style="margin-top: 25px; padding-top: 20px; border-top: 1px solid #e2e8f0; display: flex; gap: 10px; flex-wrap: wrap;">
+    <button class="btn btn-success" id="exportBtn" style="flex:1; min-width: 150px;">📥 Export دستی</button>
+    <button class="btn btn-warning" id="importBtn" style="flex:1; min-width: 150px;">📤 Import از فایل</button>
+    <button class="btn btn-outline" id="restoreBtn" style="flex:1; min-width: 150px;">🔄 بازیابی از بک‌آپ</button>
+  </div>
+</div>
+
+<input type="file" id="importFileInput" accept=".json" style="display:none;">
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- نوتیفیکیشن بک‌آپ -->
+<div class="backup-prompt" id="backupPrompt">
+  <div class="title">📦 تغییرات جدید ثبت شد</div>
+  <div class="desc">می‌خوای بک‌آپ خودکار بگیرم؟</div>
+  <div class="btns">
+    <button class="yes" id="backupYesBtn">✅ بله، بگیر</button>
+    <button class="later" id="backupLaterBtn">⏭️ بعداً</button>
+    <button class="never" id="backupNeverBtn">🔕 دیگه نپرس</button>
+  </div>
+</div>
+
+<!-- Modal Import -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal">
+    <h3>📤 Import فایل بک‌آپ</h3>
+    <div class="summary" id="importSummary"></div>
+    <p style="margin-bottom: 10px; font-weight: 700; color: #334155;">چطور اعمال بشه؟</p>
+    <div class="radio-group">
+      <label>
+        <input type="radio" name="importMode" value="replace" />
+        <span>🔄 جایگزین کامل (پاک کردن فعلی‌ها و بارگذاری جدید)</span>
+      </label>
+      <label>
+        <input type="radio" name="importMode" value="merge" checked />
+        <span>➕ ادغام (اضافه شدن به لیست فعلی)</span>
+      </label>
+      <label>
+        <input type="radio" name="importMode" value="cancel" />
+        <span>❌ لغو</span>
+      </label>
+    </div>
+    <div class="btns">
+      <button class="btn btn-outline" id="importCancelBtn">انصراف</button>
+      <button class="btn btn-success" id="importConfirmBtn">تأیید و اعمال</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+  window.Auth.requireAuth();
+  window.Auth.injectUserBar('authUserBar');
+  // ═══════════════════════════════════════════════════════════
+  // ثابت‌ها
+  // ═══════════════════════════════════════════════════════════
+  const LS_ADDRESSES = 'addresses_data';
+  const LS_SETTINGS  = 'addresses_backup_settings';
+  const LS_OLD_BACKUP = 'addresses_backup';
+  const BACKUP_MAIN = 'addresses.json';
+  const BACKUP_B1   = 'addresses.backup-1.json';
+  const BACKUP_B2   = 'addresses.backup-2.json';
+  const DEBOUNCE_MS = 2000;
+  const PROMPT_TIMEOUT_MS = 15000;
+  const ITEMS_PER_PAGE = 5;
+
+  // ═══════════════════════════════════════════════════════════
+  // وضعیت
+  // ═══════════════════════════════════════════════════════════
+  let addresses = [];
+  let settings = {
+    autoBackupEnabled: false,
+    folderHandle: null,
+    folderName: '',
+    lastBackupAt: null,
+    lastNotifiedAt: null,
+    backupCount: 0
+  };
+  let editingId = null;
+  let pendingChanges = false;
+  let debounceTimer = null;
+  let promptTimer = null;
+  let toastTimer = null;
+  let isFileSystemSupported = false;
+  let currentPage = 1;
+
+  // ═══════════════════════════════════════════════════════════
+  // المان‌ها
+  // ═══════════════════════════════════════════════════════════
+  const $ = id => document.getElementById(id);
+  const listContainer   = $('listContainer');
+  const paginationContainer = $('paginationContainer');
+  const searchInput     = $('searchInput');
+  const envFilter       = $('envFilter');
+  const sortSelect      = $('sortSelect');
+  const formTitle       = $('formTitle');
+  const editIdInput     = $('editId');
+  const nameInput       = $('addressName');
+  const envInput        = $('addressEnv');
+  const urlInput        = $('addressUrl');
+  const noteInput       = $('addressNote');
+  const saveBtn         = $('saveBtn');
+  const cancelBtn       = $('cancelBtn');
+  const toast           = $('toast');
+  const countText       = $('countText');
+  const lsStatus        = $('lsStatus');
+  const backupStatus    = $('backupStatus');
+  const lastBackupText  = $('lastBackupText');
+  const backupInfoRow   = $('backupInfoRow');
+  const setupBackupBtn  = $('setupBackupBtn');
+  const changeFolderBtn = $('changeFolderBtn');
+  const backupPrompt    = $('backupPrompt');
+  const importModal     = $('importModal');
+  const importFileInput = $('importFileInput');
+  const importSummary   = $('importSummary');
+
+  // ═══════════════════════════════════════════════════════════
+  // توست
+  // ═══════════════════════════════════════════════════════════
+  function showToast(message, type = 'success', duration = 3000) {
+    if (toastTimer) { clearTimeout(toastTimer); toast.classList.remove('show'); }
+    toast.textContent = message;
+    toast.className = 'toast ' + type;
+    void toast.offsetWidth;
+    toast.classList.add('show');
+    toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // localStorage
+  // ═══════════════════════════════════════════════════════════
+  function saveToLS() {
+    try {
+      localStorage.setItem(LS_ADDRESSES, JSON.stringify(addresses));
+    } catch (e) {
+      showToast('❌ خطا در ذخیره‌سازی محلی', 'error');
+    }
+  }
+
+  function loadFromLS() {
+    try {
+      const oldData = localStorage.getItem(LS_OLD_BACKUP);
+      if (oldData && !localStorage.getItem(LS_ADDRESSES)) {
+        const parsed = JSON.parse(oldData);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          addresses = parsed.map(normalizeAddress);
+          saveToLS();
+          localStorage.removeItem(LS_OLD_BACKUP);
+          console.log('✅ داده‌های قدیمی مهاجرت کردند:', addresses.length);
+        }
+      } else {
+        const data = localStorage.getItem(LS_ADDRESSES);
+        if (data) addresses = JSON.parse(data).map(normalizeAddress);
+      }
+    } catch (e) {
+      console.error('خطا در بارگذاری:', e);
+      addresses = [];
+    }
+  }
+
+  function saveSettingsToLS() {
+    try {
+      const toSave = {
+        autoBackupEnabled: settings.autoBackupEnabled,
+        folderName: settings.folderName,
+        lastBackupAt: settings.lastBackupAt,
+        lastNotifiedAt: settings.lastNotifiedAt,
+        backupCount: settings.backupCount
+      };
+      localStorage.setItem(LS_SETTINGS, JSON.stringify(toSave));
+    } catch (e) {}
+  }
+
+  function loadSettingsFromLS() {
+    try {
+      const data = localStorage.getItem(LS_SETTINGS);
+      if (data) {
+        const parsed = JSON.parse(data);
+        Object.assign(settings, parsed);
+      }
+    } catch (e) {}
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // نرمال‌سازی آدرس
+  // ═══════════════════════════════════════════════════════════
+  function normalizeAddress(item) {
+    return {
+      id: String(item.id || Date.now() + Math.random()),
+      name: String(item.name || '').trim(),
+      url: String(item.url || '').trim(),
+      env: String(item.env || 'Other').trim(),
+      note: String(item.note || '').trim(),
+      createdAt: item.createdAt || new Date().toISOString(),
+      updatedAt: item.updatedAt || item.createdAt || new Date().toISOString()
+    };
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // رندر
+  // ═══════════════════════════════════════════════════════════
+  function renderList() {
+    const search = (searchInput.value || '').toLowerCase().trim();
+    const envSel = envFilter.value;
+    const sort   = sortSelect.value;
+
+    let filtered = addresses.filter(item => {
+      if (envSel && item.env !== envSel) return false;
+      if (!search) return true;
+      return (item.name || '').toLowerCase().includes(search) ||
+             (item.url  || '').toLowerCase().includes(search) ||
+             (item.env  || '').toLowerCase().includes(search) ||
+             (item.note || '').toLowerCase().includes(search);
+    });
+
+    // مرتب‌سازی
+    filtered.sort((a, b) => {
+      if (sort === 'newest') return new Date(b.createdAt) - new Date(a.createdAt);
+      if (sort === 'oldest') return new Date(a.createdAt) - new Date(b.createdAt);
+      if (sort === 'name')   return (a.name || '').localeCompare(b.name || '', 'fa');
+      if (sort === 'env')    return (a.env || '').localeCompare(b.env || '');
+      return 0;
+    });
+
+    countText.textContent = addresses.length + ' آدرس';
+
+    // ─── صفحه‌بندی ───
+    const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE) || 1;
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+    const pageItems = filtered.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
+    if (filtered.length === 0) {
+      listContainer.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">📭</div>
+          <div>${addresses.length === 0 ? 'هیچ آدرسی ثبت نشده است' : 'نتیجه‌ای یافت نشد'}</div>
+          <div style="font-size:0.8rem;margin-top:5px;">
+            ${addresses.length === 0 ? 'برای شروع، یک آدرس جدید اضافه کنید' : 'جستجو یا فیلتر را تغییر دهید'}
+          </div>
+        </div>
+      `;
+      paginationContainer.innerHTML = '';
+      return;
+    }
+
+    const envClass = env => ({
+      'Development': 'dev', 'Staging': 'stg', 'Production': 'prd'
+    }[env] || '');
+
+    let html = '';
+    pageItems.forEach(item => {
+      const created = new Date(item.createdAt);
+      const dateStr = isNaN(created) ? '' : created.toLocaleDateString('fa-IR');
+      const updated = new Date(item.updatedAt);
+      const isEdited = updated - created > 60000;
+
+      html += `
+        <div class="address-item">
+          <div class="info">
+            <div class="name">${escapeHtml(item.name)}</div>
+            <div class="url">
+              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" 
+                style="color:#2563eb; text-decoration:none; border-bottom:1px dashed #93c5fd;"
+                title="کلیک برای بازکردن در تب جدید">
+                ${escapeHtml(item.url)} ↗
+              </a>
+            </div>
+            <div class="meta">
+              <span class="badge ${envClass(item.env)}">${escapeHtml(item.env)}</span>
+              <span>ایجاد: ${dateStr}</span>
+              ${isEdited ? `<span>| ویرایش: ${updated.toLocaleDateString('fa-IR')}</span>` : ''}
+            </div>
+            ${item.note ? `<div class="note">📝 ${escapeHtml(item.note)}</div>` : ''}
+          </div>
+          <div class="actions">
+            <button class="btn btn-outline btn-xs" onclick="window.__copyUrl('${item.id}')">📋 کپی</button>
+            <button class="btn btn-outline btn-xs" onclick="window.__openUrl('${item.id}')">🔗 بازکردن</button>
+            <button class="btn btn-warning btn-xs" onclick="window.__editAddr('${item.id}')">✏️ ویرایش</button>
+            <button class="btn btn-danger btn-xs" onclick="window.__deleteAddr('${item.id}')">🗑️ حذف</button>
+          </div>
+        </div>
+      `;
+    });
+    listContainer.innerHTML = html;
+
+    renderPagination(totalPages, filtered.length);
+  }
+
+  function renderPagination(totalPages, totalItems) {
+    if (totalPages <= 1) {
+      if (totalItems > 0) {
+        paginationContainer.innerHTML = `<div class="pagination-info">نمایش ${totalItems.toLocaleString('fa-IR')} آدرس</div>`;
+      } else {
+        paginationContainer.innerHTML = '';
+      }
+      return;
+    }
+
+    const startItem = (currentPage - 1) * ITEMS_PER_PAGE + 1;
+    const endItem = Math.min(currentPage * ITEMS_PER_PAGE, totalItems);
+
+    let html = '<div class="pagination">';
+
+    // دکمه قبلی
+    html += `<button ${currentPage === 1 ? 'disabled' : ''} onclick="window.__goToPage(${currentPage - 1})">‹ قبلی</button>`;
+
+    // شماره صفحات با ellipsis
+    const pages = getPageNumbers(currentPage, totalPages);
+    pages.forEach(p => {
+      if (p === '...') {
+        html += `<span class="dots">…</span>`;
+      } else {
+        html += `<button class="${p === currentPage ? 'active' : ''}" onclick="window.__goToPage(${p})">${p.toLocaleString('fa-IR')}</button>`;
+      }
+    });
+
+    // دکمه بعدی
+    html += `<button ${currentPage === totalPages ? 'disabled' : ''} onclick="window.__goToPage(${currentPage + 1})">بعدی ›</button>`;
+
+    html += '</div>';
+    html += `<div class="pagination-info">نمایش ${startItem.toLocaleString('fa-IR')} تا ${endItem.toLocaleString('fa-IR')} از ${totalItems.toLocaleString('fa-IR')} آدرس — صفحه ${currentPage.toLocaleString('fa-IR')} از ${totalPages.toLocaleString('fa-IR')}</div>`;
+
+    paginationContainer.innerHTML = html;
+  }
+
+  function getPageNumbers(current, total) {
+    const pages = [];
+    if (total <= 7) {
+      for (let i = 1; i <= total; i++) pages.push(i);
+      return pages;
+    }
+    pages.push(1);
+    if (current > 3) pages.push('...');
+    const start = Math.max(2, current - 1);
+    const end = Math.min(total - 1, current + 1);
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (current < total - 2) pages.push('...');
+    pages.push(total);
+    return pages;
+  }
+
+  window.__goToPage = function(page) {
+    currentPage = page;
+    renderList();
+    listContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // عملیات آدرس
+  // ═══════════════════════════════════════════════════════════
+  function resetForm() {
+    nameInput.value = '';
+    urlInput.value = '';
+    envInput.value = 'Development';
+    noteInput.value = '';
+    editingId = null;
+    editIdInput.value = '';
+    formTitle.textContent = '➕ افزودن آدرس جدید';
+    saveBtn.textContent = '💾 ذخیره';
+    cancelBtn.style.display = 'none';
+  }
+
+  function saveAddress() {
+    const name = nameInput.value.trim();
+    const url  = urlInput.value.trim();
+    const env  = envInput.value;
+    const note = noteInput.value.trim();
+
+    if (!name) { showToast('❌ نام را وارد کنید', 'error'); nameInput.focus(); return; }
+    if (!url)  { showToast('❌ آدرس را وارد کنید', 'error'); urlInput.focus(); return; }
+    try { new URL(url); } catch (e) {
+      showToast('❌ آدرس معتبر نیست (مثلاً: https://api.example.com)', 'error');
+      urlInput.focus(); return;
+    }
+
+    const now = new Date().toISOString();
+
+    if (editingId) {
+      const idx = addresses.findIndex(a => a.id === String(editingId));
+      if (idx !== -1) {
+        addresses[idx] = { ...addresses[idx], name, url, env, note, updatedAt: now };
+        showToast('✅ آدرس به‌روزرسانی شد', 'success');
+      }
+    } else {
+      addresses.push({
+        id: String(Date.now()) + '_' + Math.random().toString(36).substr(2, 6),
+        name, url, env, note,
+        createdAt: now,
+        updatedAt: now
+      });
+      currentPage = 1;
+      showToast('✅ آدرس اضافه شد', 'success');
+    }
+
+    saveToLS();
+    renderList();
+    resetForm();
+    triggerBackupFlow();
+  }
+
+  window.__editAddr = function(id) {
+    const item = addresses.find(a => a.id === String(id));
+    if (!item) return;
+    nameInput.value = item.name;
+    urlInput.value = item.url;
+    envInput.value = item.env || 'Other';
+    noteInput.value = item.note || '';
+    editingId = item.id;
+    editIdInput.value = item.id;
+    formTitle.textContent = '✏️ ویرایش آدرس';
+    saveBtn.textContent = '💾 به‌روزرسانی';
+    cancelBtn.style.display = 'inline-flex';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.__deleteAddr = function(id) {
+    const item = addresses.find(a => a.id === String(id));
+    if (!item) return;
+    if (!confirm(`آیا از حذف «${item.name}» مطمئن هستید؟`)) return;
+    addresses = addresses.filter(a => a.id !== String(id));
+    saveToLS();
+    renderList();
+    if (editingId === String(id)) resetForm();
+    showToast('🗑️ حذف شد', 'success');
+    triggerBackupFlow();
+  };
+
+  window.__copyUrl = async function(id) {
+    const item = addresses.find(a => a.id === String(id));
+    if (!item) return;
+    try {
+      await navigator.clipboard.writeText(item.url);
+      showToast('📋 آدرس کپی شد', 'success');
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = item.url;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('📋 آدرس کپی شد', 'success');
+    }
+  };
+
+  window.__openUrl = function(id) {
+    const item = addresses.find(a => a.id === String(id));
+    if (item) window.open(item.url, '_blank');
+  };
+
+  // ═══════════════════════════════════════════════════════════
+  // File System Access API
+  // ═══════════════════════════════════════════════════════════
+  function checkFileSystemSupport() {
+    isFileSystemSupported = typeof window.showDirectoryPicker === 'function';
+    return isFileSystemSupported;
+  }
+
+  async function pickBackupFolder() {
+    if (!isFileSystemSupported) {
+      showToast('❌ مرورگر شما از این قابلیت پشتیبانی نمی‌کند', 'error', 5000);
+      return false;
+    }
+    try {
+      const handle = await window.showDirectoryPicker({
+        mode: 'readwrite',
+        startIn: 'documents'
+      });
+      settings.folderHandle = handle;
+      settings.folderName = handle.name;
+      settings.autoBackupEnabled = true;
+      saveSettingsToLS();
+      updateStatusPanel();
+      showToast('✅ پوشه بک‌آپ فعال شد: ' + handle.name, 'success', 4000);
+      await writeBackupFiles();
+      return true;
+    } catch (e) {
+      if (e.name !== 'AbortError') {
+        console.error(e);
+        showToast('❌ خطا در انتخاب پوشه', 'error');
+      }
+      return false;
+    }
+  }
+
+  async function verifyPermission(handle, readWrite = true) {
+    const opts = { mode: readWrite ? 'readwrite' : 'read' };
+    if (await handle.queryPermission(opts) === 'granted') return true;
+    if (await handle.requestPermission(opts) === 'granted') return true;
+    return false;
+  }
+
+  async function writeBackupFiles() {
+    if (!settings.folderHandle) return false;
+
+    try {
+      const ok = await verifyPermission(settings.folderHandle, true);
+      if (!ok) {
+        showToast('⚠️ دسترسی به پوشه رد شد', 'warning', 4000);
+        return false;
+      }
+
+      const folder = settings.folderHandle;
+
+      try {
+        const b1 = await folder.getFileHandle(BACKUP_B1);
+        const content1 = await b1.getFile();
+        const text1 = await content1.text();
+        const b2 = await folder.getFileHandle(BACKUP_B2, { create: true });
+        const w2 = await b2.createWritable();
+        await w2.write(text1);
+        await w2.close();
+      } catch (e) {}
+
+      try {
+        const main = await folder.getFileHandle(BACKUP_MAIN);
+        const contentMain = await main.getFile();
+        const textMain = await contentMain.text();
+        const b1 = await folder.getFileHandle(BACKUP_B1, { create: true });
+        const w1 = await b1.createWritable();
+        await w1.write(textMain);
+        await w1.close();
+      } catch (e) {}
+
+      const newData = buildExportObject('auto');
+      const mainHandle = await folder.getFileHandle(BACKUP_MAIN, { create: true });
+      const w = await mainHandle.createWritable();
+      await w.write(JSON.stringify(newData, null, 2));
+      await w.close();
+
+      settings.lastBackupAt = new Date().toISOString();
+      settings.backupCount = (settings.backupCount || 0) + 1;
+      saveSettingsToLS();
+      updateStatusPanel();
+      return true;
+
+    } catch (e) {
+      console.error('خطا در نوشتن بک‌آپ:', e);
+      showToast('❌ خطا در ذخیره‌ی بک‌آپ: ' + e.message, 'error', 5000);
+      return false;
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // Auto Backup Flow
+  // ═══════════════════════════════════════════════════════════
+  function triggerBackupFlow() {
+    pendingChanges = true;
+
+    if (settings.autoBackupEnabled && settings.folderHandle) {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(async () => {
+        const ok = await writeBackupFiles();
+        if (ok) {
+          pendingChanges = false;
+        } else {
+          showBackupPrompt();
+        }
+      }, DEBOUNCE_MS);
+      return;
+    }
+
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      showBackupPrompt();
+    }, DEBOUNCE_MS);
+  }
+
+  function showBackupPrompt() {
+    if (!pendingChanges) return;
+    if (settings.lastNotifiedAt) {
+      const diff = Date.now() - new Date(settings.lastNotifiedAt).getTime();
+      if (diff < 30000) return;
+    }
+    settings.lastNotifiedAt = new Date().toISOString();
+    saveSettingsToLS();
+    backupPrompt.classList.add('show');
+    clearTimeout(promptTimer);
+    promptTimer = setTimeout(() => {
+      backupPrompt.classList.remove('show');
+    }, PROMPT_TIMEOUT_MS);
+  }
+
+  function hideBackupPrompt() {
+    backupPrompt.classList.remove('show');
+    clearTimeout(promptTimer);
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // Export / Import
+  // ═══════════════════════════════════════════════════════════
+  function buildExportObject(reason = 'manual') {
+    const envs = [...new Set(addresses.map(a => a.env).filter(Boolean))];
+    return {
+      app: 'address-manager',
+      version: '2.0',
+      exportedAt: new Date().toISOString(),
+      reason: reason,
+      stats: {
+        total: addresses.length,
+        environments: envs
+      },
+      data: {
+        addresses: addresses,
+        settings: {
+          autoBackupEnabled: settings.autoBackupEnabled
+        }
+      }
+    };
+  }
+
+  function exportManual() {
+    if (addresses.length === 0) {
+      showToast('⚠️ هیچ آدرسی برای Export وجود ندارد', 'warning');
+      return;
+    }
+    const data = buildExportObject('manual');
+    const json = JSON.stringify(data, null, 2);
+
+    const now = new Date();
+    const ts = now.getFullYear() + '-' +
+               String(now.getMonth() + 1).padStart(2, '0') + '-' +
+               String(now.getDate()).padStart(2, '0') + '_' +
+               String(now.getHours()).padStart(2, '0') + '-' +
+               String(now.getMinutes()).padStart(2, '0');
+    const filename = `addresses-backup-${ts}.json`;
+
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('📥 فایل Export دانلود شد', 'success');
+  }
+
+  let pendingImportData = null;
+
+  function startImport() {
+    importFileInput.value = '';
+    importFileInput.click();
+  }
+
+  importFileInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if (!data || !data.data || !Array.isArray(data.data.addresses)) {
+        showToast('❌ فایل معتبر نیست', 'error', 4000);
+        return;
+      }
+      pendingImportData = data.data.addresses.map(normalizeAddress);
+      const envs = [...new Set(pendingImportData.map(a => a.env).filter(Boolean))];
+      importSummary.innerHTML = `
+        <div>📄 فایل: <strong>${escapeHtml(file.name)}</strong></div>
+        <div>🕐 تاریخ Export: <strong>${data.exportedAt ? new Date(data.exportedAt).toLocaleString('fa-IR') : 'نامشخص'}</strong></div>
+        <div>📊 تعداد آدرس‌ها: <strong>${pendingImportData.length}</strong></div>
+        <div>🏷️ محیط‌ها: <strong>${envs.join(', ') || '—'}</strong></div>
+      `;
+      importModal.classList.add('show');
+    } catch (err) {
+      console.error(err);
+      showToast('❌ خطا در خواندن فایل', 'error', 4000);
+    }
+  });
+
+  $('importCancelBtn').addEventListener('click', () => {
+    importModal.classList.remove('show');
+    pendingImportData = null;
+  });
+
+  $('importConfirmBtn').addEventListener('click', () => {
+    const mode = document.querySelector('input[name="importMode"]:checked').value;
+    if (mode === 'cancel') {
+      importModal.classList.remove('show');
+      pendingImportData = null;
+      return;
+    }
+    if (!pendingImportData) return;
+
+    if (mode === 'replace') {
+      addresses = pendingImportData.slice();
+    } else if (mode === 'merge') {
+      const existingIds = new Set(addresses.map(a => a.id));
+      const newOnes = pendingImportData.filter(a => !existingIds.has(a.id));
+      addresses = addresses.concat(newOnes);
+    }
+
+    currentPage = 1;
+    saveToLS();
+    renderList();
+    importModal.classList.remove('show');
+    pendingImportData = null;
+    showToast('✅ Import انجام شد', 'success', 4000);
+    triggerBackupFlow();
+  });
+
+  // ═══════════════════════════════════════════════════════════
+  // بازیابی از بک‌آپ
+  // ═══════════════════════════════════════════════════════════
+  async function restoreFromBackup() {
+    if (!settings.folderHandle) {
+      showToast('⚠️ اول پوشه‌ی بک‌آپ را راه‌اندازی کن', 'warning');
+      return;
+    }
+    try {
+      const ok = await verifyPermission(settings.folderHandle, true);
+      if (!ok) { showToast('⚠️ دسترسی رد شد', 'warning'); return; }
+
+      const mainHandle = await settings.folderHandle.getFileHandle(BACKUP_MAIN);
+      const file = await mainHandle.getFile();
+      const text = await file.text();
+      const data = JSON.parse(text);
+
+      if (!data || !data.data || !Array.isArray(data.data.addresses)) {
+        showToast('❌ فایل بک‌آپ معتبر نیست', 'error');
+        return;
+      }
+
+      if (!confirm(`بازیابی ${data.data.addresses.length} آدرس از بک‌آپ؟ داده‌های فعلی جایگزین می‌شوند.`)) return;
+
+      addresses = data.data.addresses.map(normalizeAddress);
+      currentPage = 1;
+      saveToLS();
+      renderList();
+      showToast('✅ بازیابی انجام شد', 'success', 4000);
+    } catch (e) {
+      console.error(e);
+      showToast('❌ خطا در بازیابی: ' + e.message, 'error', 4000);
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // به‌روزرسانی پنل وضعیت
+  // ═══════════════════════════════════════════════════════════
+  function updateStatusPanel() {
+    if (settings.autoBackupEnabled && settings.folderHandle) {
+      backupStatus.textContent = '✅ فعال — ' + settings.folderName;
+      backupStatus.className = 'value ok';
+      setupBackupBtn.textContent = 'غیرفعال';
+      setupBackupBtn.onclick = disableAutoBackup;
+      backupInfoRow.style.display = 'flex';
+      if (settings.lastBackupAt) {
+        const d = new Date(settings.lastBackupAt);
+        lastBackupText.textContent = d.toLocaleString('fa-IR') + ' (' + (settings.backupCount || 0) + ' بار)';
+      } else {
+        lastBackupText.textContent = 'هنوز بک‌آپی گرفته نشده';
+      }
+    } else {
+      backupStatus.textContent = '⚠️ فعال نشده';
+      backupStatus.className = 'value warn';
+      setupBackupBtn.textContent = 'راه‌اندازی';
+      setupBackupBtn.onclick = pickBackupFolder;
+      backupInfoRow.style.display = 'none';
+    }
+  }
+
+  function disableAutoBackup() {
+    if (!confirm('بک‌آپ خودکار غیرفعال بشه؟')) return;
+    settings.autoBackupEnabled = false;
+    settings.folderHandle = null;
+    settings.folderName = '';
+    saveSettingsToLS();
+    updateStatusPanel();
+    showToast('🔕 بک‌آپ خودکار غیرفعال شد', 'info');
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // رویدادها
+  // ═══════════════════════════════════════════════════════════
+  saveBtn.addEventListener('click', saveAddress);
+  cancelBtn.addEventListener('click', resetForm);
+
+  searchInput.addEventListener('input', () => { currentPage = 1; renderList(); });
+  envFilter.addEventListener('change', () => { currentPage = 1; renderList(); });
+  sortSelect.addEventListener('change', () => { currentPage = 1; renderList(); });
+
+  [nameInput, urlInput].forEach(inp => {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); saveAddress(); }
+    });
+  });
+
+  $('exportBtn').addEventListener('click', exportManual);
+  $('importBtn').addEventListener('click', startImport);
+  $('restoreBtn').addEventListener('click', restoreFromBackup);
+  changeFolderBtn.addEventListener('click', async () => {
+    const ok = await pickBackupFolder();
+    if (ok) showToast('📁 پوشه تغییر کرد', 'success');
+  });
+
+  $('backupYesBtn').addEventListener('click', async () => {
+    hideBackupPrompt();
+    if (!settings.folderHandle) {
+      const ok = await pickBackupFolder();
+      if (ok) {
+        pendingChanges = false;
+      }
+      return;
+    }
+    const ok = await writeBackupFiles();
+    if (ok) {
+      pendingChanges = false;
+      showToast('✅ بک‌آپ گرفته شد', 'success');
+    }
+  });
+
+  $('backupLaterBtn').addEventListener('click', () => {
+    hideBackupPrompt();
+  });
+
+  $('backupNeverBtn').addEventListener('click', () => {
+    hideBackupPrompt();
+    pendingChanges = false;
+    if (confirm('دیگه بک‌آپ خودکار پیشنهاد نشه؟ (از پنل بالا می‌تونی دستی فعال کنی)')) {
+      settings.autoBackupEnabled = false;
+      saveSettingsToLS();
+      updateStatusPanel();
+      showToast('🔕 غیرفعال شد', 'info');
+    }
+  });
+
+  // ═══════════════════════════════════════════════════════════
+  // راه‌اندازی اولیه
+  // ═══════════════════════════════════════════════════════════
+  function init() {
+    checkFileSystemSupport();
+    loadSettingsFromLS();
+    loadFromLS();
+
+    if (!isFileSystemSupported) {
+      backupStatus.textContent = '❌ مرورگر پشتیبانی نمی‌کند';
+      backupStatus.className = 'value err';
+      setupBackupBtn.disabled = true;
+      setupBackupBtn.style.opacity = '0.5';
+      setupBackupBtn.style.cursor = 'not-allowed';
+      setupBackupBtn.title = 'فقط Chrome / Edge / Opera پشتیبانی می‌کنند';
+    }
+
+    updateStatusPanel();
+    renderList();
+    lsStatus.textContent = '✅ فعال (' + addresses.length + ' آدرس)';
+
+    console.log('✅ برنامه راه‌اندازی شد');
+    console.log('📊 آدرس‌ها:', addresses.length);
+    console.log('📁 بک‌آپ خودکار:', settings.autoBackupEnabled ? 'فعال' : 'غیرفعال');
+  }
+
+  init();
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مدیریت سرورها</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f4f8; min-height: 100vh; padding: 20px; }
+.container { max-width: 1100px; width: 100%; margin: 0 auto; background: white; border-radius: 28px; box-shadow: 0 12px 30px rgba(0,0,0,0.1); padding: 30px; }
+h1 { font-size: 1.8rem; font-weight: 700; color: #1e293b; text-align: center; margin-bottom: 8px; }
+.subtitle { text-align: center; color: #64748b; margin-bottom: 30px; font-size: 0.95rem; }
+.top-bar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 25px; align-items: center; }
+.search-box { flex: 1; min-width: 200px; position: relative; }
+.search-box input { width: 100%; padding: 12px 45px 12px 15px; border: 2px solid #e2e8f0; border-radius: 14px; font-size: 0.95rem; font-family: inherit; transition: border-color 0.2s; }
+.search-box input:focus { outline: none; border-color: #2563eb; }
+.search-box .search-icon { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); font-size: 1.2rem; color: #94a3b8; }
+.btn { padding: 12px 22px; border: none; border-radius: 14px; font-size: 0.95rem; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+.btn-primary { background: #2563eb; color: white; }
+.btn-primary:hover { background: #1d4ed8; }
+.btn-success { background: #16a34a; color: white; }
+.btn-success:hover { background: #15803d; }
+.btn-danger { background: #dc2626; color: white; }
+.btn-danger:hover { background: #b91c1c; }
+.btn-secondary { background: #e2e8f0; color: #334155; }
+.btn-secondary:hover { background: #cbd5e1; }
+.btn-sm { padding: 7px 12px; font-size: 0.8rem; border-radius: 10px; }
+.search-results-info { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 12px 16px; margin-bottom: 20px; color: #1e40af; font-size: 0.9rem; display: none; }
+.search-results-info.active { display: block; }
+
+/* Server cards grid */
+.servers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+.server-card { background: #f8fafc; border-radius: 20px; padding: 20px; border: 2px solid #e2e8f0; transition: all 0.25s; position: relative; }
+.server-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.08); border-color: #cbd5e1; }
+.server-card.env-production { border-right: 6px solid #dc2626; }
+.server-card.env-staging { border-right: 6px solid #f59e0b; }
+.server-card.env-development { border-right: 6px solid #16a34a; }
+.server-card.env-test { border-right: 6px solid #8b5cf6; }
+.server-card.env-other { border-right: 6px solid #64748b; }
+
+.server-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; gap: 8px; }
+.server-name { font-size: 1.1rem; font-weight: 700; color: #0f172a; word-break: break-word; }
+.server-badge { font-size: 0.7rem; padding: 4px 10px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
+.badge-production { background: #fee2e2; color: #b91c1c; }
+.badge-staging { background: #fef3c7; color: #b45309; }
+.badge-development { background: #dcfce7; color: #15803d; }
+.badge-test { background: #ede9fe; color: #6d28d9; }
+.badge-other { background: #f1f5f9; color: #475569; }
+
+.server-ip { font-size: 0.85rem; color: #475569; margin-bottom: 10px; direction: ltr; text-align: right; font-family: monospace; background: #f1f5f9; padding: 4px 10px; border-radius: 8px; display: inline-block; }
+.server-desc { font-size: 0.85rem; color: #64748b; margin-bottom: 10px; line-height: 1.6; }
+.server-previous { font-size: 0.8rem; color: #7c3aed; background: #f5f3ff; padding: 6px 10px; border-radius: 8px; margin-bottom: 10px; }
+.server-previous::before { content: "🔄 سرور قبلی: "; font-weight: 600; }
+.server-items-label { font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 6px; }
+.server-items { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.item-tag { font-size: 0.75rem; background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 20px; font-weight: 500; }
+.item-tag.highlight { background: #fef08a; color: #854d0e; box-shadow: 0 0 0 2px #fbbf24; }
+.server-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+.empty-state { text-align: center; padding: 60px 20px; color: #94a3b8; }
+.empty-state .icon { font-size: 4rem; margin-bottom: 15px; }
+.empty-state .title { font-size: 1.2rem; font-weight: 600; color: #64748b; margin-bottom: 8px; }
+
+/* Modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 1000; }
+.modal-overlay.active { display: flex; }
+.modal { background: white; border-radius: 24px; max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 30px; }
+.modal h2 { font-size: 1.3rem; color: #1e293b; margin-bottom: 20px; text-align: center; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 0.85rem; font-weight: 600; color: #334155; margin-bottom: 6px; }
+.form-group input, .form-group textarea, .form-group select { width: 100%; padding: 11px 14px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 0.9rem; font-family: inherit; transition: border-color 0.2s; }
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus { outline: none; border-color: #2563eb; }
+.form-group textarea { resize: vertical; min-height: 70px; }
+.form-group .hint { font-size: 0.75rem; color: #94a3b8; margin-top: 4px; }
+.items-input-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.items-input-row input { flex: 1; }
+.items-list-editor { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.item-editor-row { display: flex; gap: 8px; align-items: center; }
+.item-editor-row input { flex: 1; padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 0.85rem; font-family: inherit; }
+.item-editor-row input:focus { outline: none; border-color: #2563eb; }
+.item-editor-row .remove-item-btn { background: #fee2e2; color: #dc2626; border: none; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 1rem; flex-shrink: 0; }
+.item-editor-row .remove-item-btn:hover { background: #fecaca; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+/* Report */
+.report-section { margin-top: 35px; padding-top: 25px; border-top: 2px solid #e2e8f0; }
+.report-toggle { width: 100%; padding: 14px; background: #f1f5f9; border: 2px solid #e2e8f0; border-radius: 14px; font-size: 1rem; font-weight: 600; color: #334155; cursor: pointer; font-family: inherit; display: flex; justify-content: space-between; align-items: center; }
+.report-toggle:hover { background: #e2e8f0; }
+.report-content { display: none; margin-top: 18px; }
+.report-content.active { display: block; }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+.report-stat { background: #f8fafc; border-radius: 16px; padding: 18px; text-align: center; border: 2px solid #e2e8f0; }
+.report-stat .num { font-size: 2rem; font-weight: 700; color: #2563eb; }
+.report-stat .label { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
+.report-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.report-table th, .report-table td { padding: 10px 12px; text-align: right; border-bottom: 1px solid #e2e8f0; }
+.report-table th { background: #f1f5f9; font-weight: 600; color: #334155; }
+.report-table tr:hover td { background: #f8fafc; }
+
+/* Toast */
+.toast { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%) translateY(100px); background: #0f172a; color: white; padding: 14px 24px; border-radius: 14px; font-size: 0.9rem; opacity: 0; transition: all 0.3s; z-index: 2000; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+.toast.error { background: #dc2626; }
+.toast.success { background: #16a34a; }
+
+@media (max-width: 550px) {
+  .container { padding: 20px 15px; }
+  .servers-grid { grid-template-columns: 1fr; }
+  .modal { padding: 20px; }
+}
+</style>
+<script src="auth.js"></script>
+</head>
+<body>
+<div id="authUserBar"></div>
+<div class="container">
+  <h1>🖥️ مدیریت سرورها</h1>
+  <p class="subtitle">مدیریت کامل سرورها، آیتم‌های داخل آن‌ها و جستجوی هوشمند</p>
+
+  <div class="top-bar">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="جستجو در نام سرور، IP، توضیحات یا آیتم‌ها... (مثلاً: دیتابیس)" />
+      <span class="search-icon">🔍</span>
+    </div>
+    <button class="btn btn-primary" id="addServerBtn">➕ افزودن سرور</button>
+    <button class="btn btn-secondary" id="backBtn" onclick="window.location.href='index.html'">🏠 خانه</button>
+  </div>
+
+  <div class="search-results-info" id="searchInfo"></div>
+
+  <div class="servers-grid" id="serversGrid"></div>
+
+  <!-- Report Section -->
+  <div class="report-section">
+    <button class="report-toggle" id="reportToggle">
+      <span>📊 گزارش جامع سرورها</span>
+      <span id="reportArrow">▼</span>
+    </button>
+    <div class="report-content" id="reportContent">
+      <div class="report-grid" id="reportStats"></div>
+      <div style="overflow-x:auto;">
+        <table class="report-table" id="reportTable"></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">افزودن سرور جدید</h2>
+    <form id="serverForm">
+      <input type="hidden" id="editId" />
+      <div class="form-group">
+        <label>نام سرور *</label>
+        <input type="text" id="fName" placeholder="مثلاً: سرور دیتابیس اصلی" required />
+      </div>
+      <div class="form-group">
+        <label>آدرس IP / دامنه</label>
+        <input type="text" id="fIp" placeholder="مثلاً: 192.168.1.10" dir="ltr" style="text-align:right;" />
+      </div>
+      <div class="form-group">
+        <label>محیط</label>
+        <select id="fEnv">
+          <option value="production">Production (تولید)</option>
+          <option value="staging">Staging (پیش‌تولید)</option>
+          <option value="development">Development (توسعه)</option>
+          <option value="test">Test (تست)</option>
+          <option value="other" selected>سایر</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>توضیحات / کاربرد سرور</label>
+        <textarea id="fDesc" placeholder="این سرور چه کاری انجام می‌دهد؟"></textarea>
+      </div>
+      <div class="form-group">
+        <label>سرور قبلی (در صورت مهاجرت)</label>
+        <input type="text" id="fPrev" placeholder="مثلاً: سرور قبلی روی 192.168.1.5 بود" />
+        <div class="hint">اگر این سرور جانشین سرور قبلی شده، اینجا بنویسید</div>
+      </div>
+      <div class="form-group">
+        <label>آیتم‌های داخل سرور</label>
+        <div class="hint">برنامه‌ها، سرویس‌ها، دیتابیس‌ها و... را تگ‌تگ اضافه کنید</div>
+        <div class="items-list-editor" id="itemsEditor"></div>
+        <div class="items-input-row">
+          <input type="text" id="newItemInput" placeholder="مثلاً: PostgreSQL، Redis، app-api" onkeydown="if(event.key==='Enter'){event.preventDefault();addItemFromInput();}" />
+          <button type="button" class="btn btn-success btn-sm" onclick="addItemFromInput()">➕ افزودن</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">انصراف</button>
+        <button type="submit" class="btn btn-primary">💾 ذخیره</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'devtools_servers_v1';
+  let servers = [];
+  let editingItems = [];
+  let searchQuery = '';
+
+  // ---------- Storage ----------
+  function loadServers() {
+    try {
+      servers = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      if (!Array.isArray(servers)) servers = [];
+    } catch (e) { servers = []; }
+  }
+  function saveServers() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(servers));
+  }
+
+  // ---------- Helpers ----------
+  function uid() { return 'srv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8); }
+  function esc(s) {
+    if (s == null) return '';
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+  function envLabel(env) {
+    const map = { production: 'Production', staging: 'Staging', development: 'Development', test: 'Test', other: 'سایر' };
+    return map[env] || 'سایر';
+  }
+  function toast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show ' + (type || '');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.className = 'toast'; }, 2800);
+  }
+
+  // ---------- Render ----------
+  function getFiltered() {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return servers;
+    return servers.filter(s => {
+      const hay = [
+        s.name, s.ip, s.desc, s.previous, envLabel(s.env),
+        ...(s.items || [])
+      ].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  function render() {
+    const grid = document.getElementById('serversGrid');
+    const list = getFiltered();
+    const info = document.getElementById('searchInfo');
+
+    if (searchQuery.trim()) {
+      info.classList.add('active');
+      info.textContent = '🔍 ' + list.length + ' نتیجه برای «' + searchQuery + '» یافت شد.';
+    } else {
+      info.classList.remove('active');
+    }
+
+    if (servers.length === 0) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">'
+        + '<div class="icon">🖥️</div>'
+        + '<div class="title">هنوز سروری ثبت نشده</div>'
+        + '<div>برای شروع روی «افزودن سرور» کلیک کنید</div>'
+        + '</div>';
+      renderReport();
+      return;
+    }
+
+    if (list.length === 0) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">'
+        + '<div class="icon">🔍</div>'
+        + '<div class="title">نتیجه‌ای یافت نشد</div>'
+        + '<div>عبارت دیگری جستجو کنید</div>'
+        + '</div>';
+      renderReport();
+      return;
+    }
+
+    const q = searchQuery.trim().toLowerCase();
+    grid.innerHTML = list.map(s => {
+      const itemsHtml = (s.items || []).map(it => {
+        const hl = q && it.toLowerCase().includes(q) ? ' highlight' : '';
+        return '<span class="item-tag' + hl + '">' + esc(it) + '</span>';
+      }).join('') || '<span style="font-size:0.8rem;color:#94a3b8;">بدون آیتم</span>';
+
+      return '<div class="server-card env-' + esc(s.env || 'other') + '">'
+        + '<div class="server-header">'
+        +   '<div class="server-name">' + esc(s.name) + '</div>'
+        +   '<span class="server-badge badge-' + esc(s.env || 'other') + '">' + esc(envLabel(s.env)) + '</span>'
+        + '</div>'
+        + (s.ip ? '<div class="server-ip">' + esc(s.ip) + '</div>' : '')
+        + (s.desc ? '<div class="server-desc">' + esc(s.desc) + '</div>' : '')
+        + (s.previous ? '<div class="server-previous">' + esc(s.previous) + '</div>' : '')
+        + '<div class="server-items-label">📦 آیتم‌های داخل سرور:</div>'
+        + '<div class="server-items">' + itemsHtml + '</div>'
+        + '<div class="server-actions">'
+        +   '<button class="btn btn-secondary btn-sm" onclick="editServer(\'' + s.id + '\')">✏️ ویرایش</button>'
+        +   '<button class="btn btn-danger btn-sm" onclick="deleteServer(\'' + s.id + '\')">🗑️ حذف</button>'
+        + '</div>'
+        + '</div>';
+    }).join('');
+
+    renderReport();
+  }
+
+  // ---------- Report ----------
+  function renderReport() {
+    const stats = document.getElementById('reportStats');
+    const table = document.getElementById('reportTable');
+    if (!servers.length) {
+      stats.innerHTML = '<div class="report-stat" style="grid-column:1/-1;"><div class="num">0</div><div class="label">سرور ثبت نشده</div></div>';
+      table.innerHTML = '';
+      return;
+    }
+    const totalItems = servers.reduce((a, s) => a + (s.items || []).length, 0);
+    const envCount = {};
+    servers.forEach(s => { const k = s.env || 'other'; envCount[k] = (envCount[k] || 0) + 1; });
+
+    stats.innerHTML = ''
+      + '<div class="report-stat"><div class="num">' + servers.length + '</div><div class="label">کل سرورها</div></div>'
+      + '<div class="report-stat"><div class="num">' + totalItems + '</div><div class="label">کل آیتم‌ها</div></div>'
+      + Object.keys(envCount).map(k =>
+          '<div class="report-stat"><div class="num" style="font-size:1.4rem;">' + envCount[k] + '</div><div class="label">' + esc(envLabel(k)) + '</div></div>'
+        ).join('');
+
+    // Table
+    let rows = servers.map(s =>
+      '<tr>'
+      + '<td>' + esc(s.name) + '</td>'
+      + '<td style="direction:ltr;text-align:right;font-family:monospace;font-size:0.8rem;">' + esc(s.ip || '—') + '</td>'
+      + '<td>' + esc(envLabel(s.env)) + '</td>'
+      + '<td>' + (s.items || []).length + '</td>'
+      + '<td style="font-size:0.8rem;">' + ((s.items || []).map(esc).join('، ') || '—') + '</td>'
+      + '</tr>'
+    ).join('');
+
+    table.innerHTML = '<thead><tr>'
+      + '<th>نام سرور</th><th>IP</th><th>محیط</th><th>تعداد آیتم</th><th>آیتم‌ها</th>'
+      + '</tr></thead><tbody>' + rows + '</tbody>';
+  }
+
+  // ---------- Modal / Form ----------
+  function openModal(server) {
+    editingItems = server ? [...(server.items || [])] : [];
+    document.getElementById('modalTitle').textContent = server ? 'ویرایش سرور' : 'افزودن سرور جدید';
+    document.getElementById('editId').value = server ? server.id : '';
+    document.getElementById('fName').value = server ? server.name : '';
+    document.getElementById('fIp').value = server ? (server.ip || '') : '';
+    document.getElementById('fEnv').value = server ? (server.env || 'other') : 'other';
+    document.getElementById('fDesc').value = server ? (server.desc || '') : '';
+    document.getElementById('fPrev').value = server ? (server.previous || '') : '';
+    document.getElementById('newItemInput').value = '';
+    renderItemsEditor();
+    document.getElementById('modalOverlay').classList.add('active');
+    setTimeout(() => document.getElementById('fName').focus(), 100);
+  }
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('active');
+  }
+
+  function renderItemsEditor() {
+    const ed = document.getElementById('itemsEditor');
+    if (!editingItems.length) {
+      ed.innerHTML = '<div style="font-size:0.8rem;color:#94a3b8;text-align:center;padding:8px;">هنوز آیتمی اضافه نشده</div>';
+      return;
+    }
+    ed.innerHTML = editingItems.map((it, i) =>
+      '<div class="item-editor-row">'
+      + '<input type="text" value="' + esc(it) + '" oninput="updateItem(' + i + ', this.value)" />'
+      + '<button type="button" class="remove-item-btn" onclick="removeItem(' + i + ')">✕</button>'
+      + '</div>'
+    ).join('');
+  }
+
+  window.updateItem = function(i, val) { editingItems[i] = val; };
+  window.removeItem = function(i) { editingItems.splice(i, 1); renderItemsEditor(); };
+  window.addItemFromInput = function() {
+    const inp = document.getElementById('newItemInput');
+    const v = inp.value.trim();
+    if (!v) return;
+    editingItems.push(v);
+    inp.value = '';
+    renderItemsEditor();
+    inp.focus();
+  };
+
+  // ---------- CRUD ----------
+  document.getElementById('serverForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const name = document.getElementById('fName').value.trim();
+    if (!name) { toast('نام سرور الزامی است', 'error'); return; }
+
+    const items = editingItems.map(s => String(s).trim()).filter(Boolean);
+    const data = {
+      name,
+      ip: document.getElementById('fIp').value.trim(),
+      env: document.getElementById('fEnv').value,
+      desc: document.getElementById('fDesc').value.trim(),
+      previous: document.getElementById('fPrev').value.trim(),
+      items
+    };
+
+    const editId = document.getElementById('editId').value;
+    if (editId) {
+      const idx = servers.findIndex(s => s.id === editId);
+      if (idx > -1) { servers[idx] = { ...servers[idx], ...data }; }
+      toast('سرور با موفقیت ویرایش شد', 'success');
+    } else {
+      servers.push({ id: uid(), ...data });
+      toast('سرور جدید اضافه شد', 'success');
+    }
+    saveServers();
+    closeModal();
+    render();
+  });
+
+  window.editServer = function(id) {
+    const s = servers.find(x => x.id === id);
+    if (s) openModal(s);
+  };
+
+  window.deleteServer = function(id) {
+    const s = servers.find(x => x.id === id);
+    if (!s) return;
+    if (!confirm('آیا از حذف سرور «' + s.name + '» مطمئن هستید؟')) return;
+    servers = servers.filter(x => x.id !== id);
+    saveServers();
+    render();
+    toast('سرور حذف شد', 'success');
+  };
+
+  // ---------- Search ----------
+  document.getElementById('searchInput').addEventListener('input', function() {
+    searchQuery = this.value;
+    render();
+  });
+
+  // ---------- Report toggle ----------
+  document.getElementById('reportToggle').addEventListener('click', function() {
+    const c = document.getElementById('reportContent');
+    const a = document.getElementById('reportArrow');
+    c.classList.toggle('active');
+    a.textContent = c.classList.contains('active') ? '▲' : '▼';
+  });
+
+  // ---------- Init ----------
+  document.getElementById('addServerBtn').addEventListener('click', () => openModal(null));
+  document.getElementById('modalOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && document.getElementById('modalOverlay').classList.contains('active')) closeModal();
+  });
+
+  loadServers();
+  render();
+
+  // Auth
+  if (window.Auth) {
+    window.Auth.requireAuth();
+    window.Auth.injectUserBar('authUserBar');
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ابزارهای توسعه</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f4f8; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+.container { max-width: 900px; width: 100%; background: white; border-radius: 28px; box-shadow: 0 12px 30px rgba(0,0,0,0.1); padding: 40px 30px; }
+h1 { font-size: 2rem; font-weight: 700; color: #1e293b; text-align: center; margin-bottom: 8px; }
+.subtitle { text-align: center; color: #64748b; margin-bottom: 40px; font-size: 1rem; }
+.category { margin-bottom: 35px; }
+.category-title { font-size: 1.3rem; font-weight: 700; color: #1e293b; margin-bottom: 15px; padding-right: 15px; border-right: 5px solid #2563eb; }
+.category-title.general { border-right-color: #2563eb; }
+.category-title.parking { border-right-color: #16a34a; }
+.category-title.ticket { border-right-color: #f59e0b; }
+.menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+.menu-card { background: #f8fafc; border-radius: 20px; padding: 25px 15px; text-align: center; cursor: pointer; transition: all 0.3s ease; border: 2px solid transparent; text-decoration: none; color: inherit; display: block; }
+.menu-card:hover { transform: translateY(-5px); box-shadow: 0 12px 30px rgba(0,0,0,0.12); border-color: #2563eb; background: white; }
+.menu-card .icon { font-size: 2.8rem; margin-bottom: 12px; display: block; }
+.menu-card .title { font-size: 1.05rem; font-weight: 600; color: #0f172a; margin-bottom: 4px; }
+.menu-card .desc { font-size: 0.8rem; color: #64748b; }
+.menu-card.address-card { border-color: #8b5cf6; background: #f5f3ff; }
+.menu-card.address-card:hover { border-color: #7c3aed; background: #ede9fe; }
+.menu-card.parking-card { border-color: #16a34a; background: #f0fdf4; }
+.menu-card.parking-card:hover { border-color: #15803d; background: #dcfce7; }
+.menu-card.diag-card { border-color: #0ea5e9; background: #f0f9ff; }
+.menu-card.diag-card:hover { border-color: #0284c7; background: #e0f2fe; }
+.empty-category { background: #fffbeb; border-radius: 16px; padding: 25px; text-align: center; color: #b45309; font-size: 0.95rem; border: 2px dashed #fcd34d; }
+.footer { text-align: center; margin-top: 30px; color: #94a3b8; font-size: 0.8rem; }
+@media (max-width: 550px) { .container { padding: 25px 15px; } .menu-grid { grid-template-columns: 1fr; } }
+</style>
+<script src="auth.js"></script>
+</head>
+<body>
+<div id="authUserBar"></div>
+<div class="container">
+<h1>🛠️ ابزارهای توسعه</h1>
+<p class="subtitle">ابزارهای کمکی برای تست و بررسی API</p>
+
+<div class="category">
+<h2 class="category-title general">📁 عمومی</h2>
+<div class="menu-grid">
+<a href="curl-analyzer.html" class="menu-card">
+<span class="icon">📡</span>
+<div class="title">خواندن کرل</div>
+<div class="desc">بررسی و تحلیل درخواست‌های cURL</div>
+</a>
+<a href="powershell-generator.html" class="menu-card" style="border-color:#8b5cf6; background:#f5f3ff;">
+<span class="icon">⚡</span>
+<div class="title">تولید کد PowerShell</div>
+<div class="desc">تبدیل cURL به اسکریپت PowerShell با توکن SSO</div>
+</a>
+
+<a href="address-manager.html" class="menu-card address-card">
+<span class="icon">📍</span>
+<div class="title">آدرس‌های مورد نیاز</div>
+<div class="desc">مدیریت آدرس‌های API و سرورها</div>
+</a>
+<a href="code-generator.html" class="menu-card" style="border-color:#16a34a; background:#f0fdf4;">
+<span class="icon">🤖</span>
+<div class="title">تولید پرامپ کد نویسی</div>
+<div class="desc">ساخت پرامپت آماده برای هوش مصنوعی</div>
+</a>
+<a href="diagnose.html" class="menu-card diag-card">
+<span class="icon">🩺</span>
+<div class="title">دیباگ آدرس اینترنتی</div>
+<div class="desc">بررسی اتصال، DNS، SSL و پورت یک دامنه</div>
+</a>
+<a href="https://chat.deepseek.com/" target="_blank" rel="noopener noreferrer" class="menu-card" style="border-color:#4d6bfe; background:#eef2ff;">
+<span class="icon">🧠</span>
+<div class="title">DeepSeek Chat</div>
+<div class="desc">باز کردن چت هوش مصنوعی DeepSeek در تب جدید</div>
+</a>
+<a href="query-manager.html" class="menu-card" style="border-color:#7c3aed; background:#f5f3ff;">
+<span class="icon">🗄️</span>
+<div class="title">مدیریت کوئری‌ها</div>
+<div class="desc">مشاهده، افزودن، ویرایش و حذف دستورات SQL</div>
+</a>
+<a href="prompt-generator.html" class="menu-card" style="border-color:#f59e0b; background:#fffbeb;">
+<span class="icon">📝</span>
+<div class="title">تولید متن مستندات</div>
+<div class="desc">ساخت قالب آماده برای مستندسازی کدها</div>
+</a>
+<a href="my-tasks.html" class="menu-card" style="border-color:#dc2626; background:#fef2f2;">
+<span class="icon">📋</span>
+<div class="title">مدیریت وظایف من</div>
+<div class="desc">کارهای روزانه، پیگیری‌ها و گزارشات</div>
+</a>
+<a href="TimeLineProject.html" class="menu-card" style="border-color:#4a8605; background:#f7fee7;">
+<span class="icon">📅</span>
+<div class="title">مدیریت زمانبندی پروژه</div>
+<div class="desc">تایم لاین اجرای پروژه از 0 تا 100</div>
+</a>
+<a href="server-manager.html" class="menu-card" style="border-color:#0891b2; background:#ecfeff;">
+<span class="icon">🖥️</span>
+<div class="title">مدیریت سرورها</div>
+<div class="desc">ثبت، ویرایش، حذف و جستجوی سرورها و آیتم‌های داخل آن‌ها</div>
+</a>
+</div>
+</div>
+
+<div class="category">
+<h2 class="category-title parking">🅿️ پارک حاشیه‌ای</h2>
+<div class="menu-grid">
+<a href="image-tool.html" class="menu-card parking-card">
+<span class="icon">🖼️</span>
+<div class="title">نمایش تصویر</div>
+<div class="desc">تبدیل Base64 به تصویر</div>
+</a>
+<a href="plate-converter.html" class="menu-card parking-card">
+<span class="icon">🔢</span>
+<div class="title">تبدیل پلاک</div>
+<div class="desc">تبدیل پلاک خودرو به عدد</div>
+</a>
+</div>
+</div>
+
+<div class="category">
+<h2 class="category-title ticket">🎫 کارت بلیت</h2>
+<div class="empty-category">
+🚧 به زودی ابزارهای این بخش اضافه خواهند شد...
+</div>
+</div>
+
+<div class="footer">نسخه ۲.۰ - توسعه‌دهنده: vahdani-d</div>
+</div>
+<script>
+  window.Auth.requireAuth();
+  window.Auth.injectUserBar('authUserBar');
+</script>
+</body>
+</html>
