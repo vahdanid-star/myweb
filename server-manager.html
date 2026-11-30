@@ -20,6 +20,8 @@ h1 { font-size: 1.8rem; font-weight: 700; color: #1e293b; text-align: center; ma
 .btn-primary:hover { background: #1d4ed8; }
 .btn-success { background: #16a34a; color: white; }
 .btn-success:hover { background: #15803d; }
+.btn-warning { background: #f59e0b; color: white; }
+.btn-warning:hover { background: #d97706; }
 .btn-danger { background: #dc2626; color: white; }
 .btn-danger:hover { background: #b91c1c; }
 .btn-secondary { background: #e2e8f0; color: #334155; }
@@ -82,6 +84,16 @@ h1 { font-size: 1.8rem; font-weight: 700; color: #1e293b; text-align: center; ma
 .item-editor-row .remove-item-btn:hover { background: #fecaca; }
 .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
 
+/* Import modal specific */
+.import-options { display: flex; flex-direction: column; gap: 12px; margin: 18px 0; }
+.import-option { display: flex; align-items: flex-start; gap: 10px; padding: 14px; border: 2px solid #e2e8f0; border-radius: 14px; cursor: pointer; transition: all 0.2s; }
+.import-option:hover { border-color: #2563eb; background: #f8fafc; }
+.import-option input[type="radio"] { margin-top: 3px; accent-color: #2563eb; }
+.import-option .opt-title { font-weight: 600; color: #1e293b; font-size: 0.9rem; }
+.import-option .opt-desc { font-size: 0.8rem; color: #64748b; margin-top: 2px; }
+.file-info { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 10px 14px; font-size: 0.85rem; color: #0369a1; margin: 10px 0; display: none; }
+.file-info.active { display: block; }
+
 /* Report */
 .report-section { margin-top: 35px; padding-top: 25px; border-top: 2px solid #e2e8f0; }
 .report-toggle { width: 100%; padding: 14px; background: #f1f5f9; border: 2px solid #e2e8f0; border-radius: 14px; font-size: 1rem; font-weight: 600; color: #334155; cursor: pointer; font-family: inherit; display: flex; justify-content: space-between; align-items: center; }
@@ -102,6 +114,7 @@ h1 { font-size: 1.8rem; font-weight: 700; color: #1e293b; text-align: center; ma
 .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 .toast.error { background: #dc2626; }
 .toast.success { background: #16a34a; }
+.toast.warning { background: #f59e0b; }
 
 @media (max-width: 550px) {
   .container { padding: 20px 15px; }
@@ -123,6 +136,8 @@ h1 { font-size: 1.8rem; font-weight: 700; color: #1e293b; text-align: center; ma
       <span class="search-icon">🔍</span>
     </div>
     <button class="btn btn-primary" id="addServerBtn">➕ افزودن سرور</button>
+    <button class="btn btn-warning" id="exportBtn">⬇️ خروجی</button>
+    <button class="btn btn-success" id="importBtn">⬆️ آپلود</button>
     <button class="btn btn-secondary" id="backBtn" onclick="window.location.href='index.html'">🏠 خانه</button>
   </div>
 
@@ -145,7 +160,7 @@ h1 { font-size: 1.8rem; font-weight: 700; color: #1e293b; text-align: center; ma
   </div>
 </div>
 
-<!-- Modal -->
+<!-- Modal (Edit/Add Server) -->
 <div class="modal-overlay" id="modalOverlay">
   <div class="modal">
     <h2 id="modalTitle">افزودن سرور جدید</h2>
@@ -195,6 +210,44 @@ h1 { font-size: 1.8rem; font-weight: 700; color: #1e293b; text-align: center; ma
   </div>
 </div>
 
+<!-- Modal (Import) -->
+<div class="modal-overlay" id="importOverlay">
+  <div class="modal">
+    <h2>⬆️ آپلود فایل پشتیبان</h2>
+    <p style="font-size:0.85rem;color:#64748b;text-align:center;margin-bottom:18px;">
+      یک فایل JSON که قبلاً از همین صفحه خروجی گرفته‌اید انتخاب کنید.
+    </p>
+    <div class="form-group">
+      <label>انتخاب فایل JSON</label>
+      <input type="file" id="importFile" accept=".json,application/json" style="padding:9px;" />
+      <div class="file-info" id="fileInfo"></div>
+    </div>
+    <div class="form-group">
+      <label>نحوه اعمال داده‌ها</label>
+      <div class="import-options">
+        <label class="import-option">
+          <input type="radio" name="importMode" value="replace" checked />
+          <div>
+            <div class="opt-title">جایگزینی کامل</div>
+            <div class="opt-desc">همه سرورهای فعلی حذف و با داده‌های فایل جایگزین می‌شوند</div>
+          </div>
+        </label>
+        <label class="import-option">
+          <input type="radio" name="importMode" value="merge" />
+          <div>
+            <div class="opt-title">ادغام (Merge)</div>
+            <div class="opt-desc">سرورهای فایل به لیست فعلی اضافه می‌شوند (بدون حذف موجودها)</div>
+          </div>
+        </label>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" onclick="closeImportModal()">انصراف</button>
+      <button type="button" class="btn btn-success" id="confirmImportBtn" disabled>📥 اعمال</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -203,6 +256,7 @@ h1 { font-size: 1.8rem; font-weight: 700; color: #1e293b; text-align: center; ma
   let servers = [];
   let editingItems = [];
   let searchQuery = '';
+  let importedData = null;
 
   // ---------- Storage ----------
   function loadServers() {
@@ -230,7 +284,7 @@ h1 { font-size: 1.8rem; font-weight: 700; color: #1e293b; text-align: center; ma
     t.textContent = msg;
     t.className = 'toast show ' + (type || '');
     clearTimeout(t._timer);
-    t._timer = setTimeout(() => { t.className = 'toast'; }, 2800);
+    t._timer = setTimeout(() => { t.className = 'toast'; }, 3000);
   }
 
   // ---------- Render ----------
@@ -325,7 +379,6 @@ h1 { font-size: 1.8rem; font-weight: 700; color: #1e293b; text-align: center; ma
           '<div class="report-stat"><div class="num" style="font-size:1.4rem;">' + envCount[k] + '</div><div class="label">' + esc(envLabel(k)) + '</div></div>'
         ).join('');
 
-    // Table
     let rows = servers.map(s =>
       '<tr>'
       + '<td>' + esc(s.name) + '</td>'
@@ -356,7 +409,7 @@ h1 { font-size: 1.8rem; font-weight: 700; color: #1e293b; text-align: center; ma
     document.getElementById('modalOverlay').classList.add('active');
     setTimeout(() => document.getElementById('fName').focus(), 100);
   }
-  function closeModal() {
+  window.closeModal = function() {
     document.getElementById('modalOverlay').classList.remove('active');
   }
 
@@ -445,13 +498,157 @@ h1 { font-size: 1.8rem; font-weight: 700; color: #1e293b; text-align: center; ma
     a.textContent = c.classList.contains('active') ? '▲' : '▼';
   });
 
+  // ============================================================
+  // EXPORT
+  // ============================================================
+  document.getElementById('exportBtn').addEventListener('click', function() {
+    if (!servers.length) {
+      toast('سروری برای خروجی وجود ندارد', 'warning');
+      return;
+    }
+    const payload = {
+      app: 'devtools-server-manager',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      count: servers.length,
+      servers: servers
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    a.href = url;
+    a.download = 'servers-backup-' + ts + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast('فایل خروجی دانلود شد (' + servers.length + ' سرور)', 'success');
+  });
+
+  // ============================================================
+  // IMPORT
+  // ============================================================
+  const importOverlay = document.getElementById('importOverlay');
+  const importFile = document.getElementById('importFile');
+  const confirmImportBtn = document.getElementById('confirmImportBtn');
+  const fileInfo = document.getElementById('fileInfo');
+
+  document.getElementById('importBtn').addEventListener('click', function() {
+    importedData = null;
+    importFile.value = '';
+    fileInfo.classList.remove('active');
+    fileInfo.textContent = '';
+    confirmImportBtn.disabled = true;
+    importOverlay.classList.add('active');
+  });
+
+  window.closeImportModal = function() {
+    importOverlay.classList.remove('active');
+  };
+
+  importOverlay.addEventListener('click', function(e) {
+    if (e.target === this) closeImportModal();
+  });
+
+  importFile.addEventListener('change', function() {
+    const file = this.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast('حجم فایل باید کمتر از ۵ مگابایت باشد', 'error');
+      this.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        // اعتبارسنجی: هم آرایه مستقیم و هم ساختار {servers:[...]} پذیرفته می‌شود
+        let arr;
+        if (Array.isArray(parsed)) {
+          arr = parsed;
+        } else if (parsed && Array.isArray(parsed.servers)) {
+          arr = parsed.servers;
+        } else {
+          throw new Error('ساختار فایل معتبر نیست');
+        }
+        // نرمال‌سازی و اعتبارسنجی هر آیتم
+        arr = arr.filter(x => x && typeof x === 'object' && x.name).map(x => ({
+          id: x.id || uid(),
+          name: String(x.name),
+          ip: x.ip ? String(x.ip) : '',
+          env: ['production','staging','development','test','other'].includes(x.env) ? x.env : 'other',
+          desc: x.desc ? String(x.desc) : '',
+          previous: x.previous ? String(x.previous) : '',
+          items: Array.isArray(x.items) ? x.items.map(String) : []
+        }));
+        if (!arr.length) throw new Error('هیچ سرور معتبری در فایل یافت نشد');
+        importedData = arr;
+        fileInfo.classList.add('active');
+        fileInfo.textContent = '✅ فایل معتبر است: ' + arr.length + ' سرور آماده بارگذاری';
+        confirmImportBtn.disabled = false;
+      } catch (err) {
+        importedData = null;
+        fileInfo.classList.add('active');
+        fileInfo.style.background = '#fef2f2';
+        fileInfo.style.borderColor = '#fecaca';
+        fileInfo.style.color = '#b91c1c';
+        fileInfo.textContent = '❌ خطا: ' + (err.message || 'فایل JSON معتبر نیست');
+        confirmImportBtn.disabled = true;
+      }
+    };
+    reader.onerror = function() {
+      toast('خطا در خواندن فایل', 'error');
+    };
+    reader.readAsText(file);
+  });
+
+  // رفع باگ: اگر فایل تغییر کرد، رنگ fileInfo ریست شود
+  importFile.addEventListener('click', function() {
+    fileInfo.style.background = '';
+    fileInfo.style.borderColor = '';
+    fileInfo.style.color = '';
+  });
+
+  confirmImportBtn.addEventListener('click', function() {
+    if (!importedData || !importedData.length) return;
+    const mode = document.querySelector('input[name="importMode"]:checked').value;
+
+    if (mode === 'replace') {
+      if (servers.length && !confirm('با جایگزینی، ' + servers.length + ' سرور فعلی حذف می‌شوند. ادامه می‌دهید؟')) return;
+      servers = importedData;
+    } else {
+      // merge: جلوگیری از تکرار id
+      const existingIds = new Set(servers.map(s => s.id));
+      const merged = [...servers];
+      importedData.forEach(s => {
+        if (existingIds.has(s.id)) {
+          // id تکراری → شناسه جدید بده تا تداخل پیش نیاید
+          merged.push({ ...s, id: uid() });
+        } else {
+          merged.push(s);
+        }
+      });
+      servers = merged;
+    }
+
+    saveServers();
+    render();
+    closeImportModal();
+    toast(importedData.length + ' سرور با موفقیت ' + (mode === 'replace' ? 'جایگزین شد' : 'ادغام شد'), 'success');
+    importedData = null;
+  });
+
   // ---------- Init ----------
   document.getElementById('addServerBtn').addEventListener('click', () => openModal(null));
   document.getElementById('modalOverlay').addEventListener('click', function(e) {
     if (e.target === this) closeModal();
   });
   document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape' && document.getElementById('modalOverlay').classList.contains('active')) closeModal();
+    if (e.key === 'Escape') {
+      if (document.getElementById('modalOverlay').classList.contains('active')) closeModal();
+      if (importOverlay.classList.contains('active')) closeImportModal();
+    }
   });
 
   loadServers();
