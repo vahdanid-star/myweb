@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تایم‌لاین قابل تنظیم پروژه</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Tahoma, "Segoe UI", sans-serif;
+    background: #f4f6fa;
+    color: #1f2937;
+    padding: 32px 20px;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 18px;
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    transition: 0.2s;
+  }
+  .back-link:hover {
+    text-decoration: underline;
+    background: #eff6ff;
+  }
+
+  h1 { font-size: 22px; margin-bottom: 6px; color: #111827; }
+  .subtitle { font-size: 13px; color: #6b7280; margin-bottom: 26px; }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.06);
+    margin-bottom: 22px;
+  }
+  h2 {
+    font-size: 16px;
+    margin-bottom: 16px;
+    color: #111827;
+    border-right: 4px solid #4f46e5;
+    padding-right: 10px;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: flex-end;
+  }
+  .controls label {
+    display: flex;
+    flex-direction: column;
+    font-size: 12px;
+    color: #4b5563;
+    gap: 5px;
+  }
+  .controls input {
+    padding: 8px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    width: 130px;
+  }
+  .controls button {
+    padding: 9px 16px;
+    border: none;
+    border-radius: 8px;
+    background: #4f46e5;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .controls button:hover { background: #4338ca; }
+  .controls button.ghost {
+    background: #e5e7eb;
+    color: #374151;
+  }
+  .controls button.ghost:hover { background: #d1d5db; }
+  .controls button.add {
+    background: #16a34a;
+  }
+  .controls button.add:hover { background: #15803d; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 9px 8px;
+    text-align: right;
+    border-bottom: 1px solid #eef1f6;
+    vertical-align: middle;
+  }
+  th {
+    color: #6b7280;
+    font-weight: normal;
+    font-size: 12px;
+  }
+  td input {
+    width: 90px;
+    padding: 6px 8px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 12px;
+    text-align: center;
+  }
+  td input.name-input {
+    width: 160px;
+    text-align: right;
+  }
+  td input:focus {
+    outline: 2px solid #a5b4fc;
+    border-color: #6366f1;
+  }
+  td input.invalid {
+    border-color: #dc2626;
+    background: #fef2f2;
+  }
+  .color-chip {
+    width: 14px; height: 14px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .del-btn {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 9px;
+    cursor: pointer;
+    font-size: 12px;
+    font-family: inherit;
+  }
+  .del-btn:hover { background: #fecaca; }
+
+  .timeline-wrap {
+    position: relative;
+    padding: 10px 0 26px 0;
+    overflow-x: auto;
+  }
+  .timeline-grid {
+    position: relative;
+    min-width: 700px;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .axis-row {
+    display: flex;
+    height: 30px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .axis-spacer {
+    width: 170px; 
+    flex-shrink: 0;
+  }
+  .axis-ticks {
+    position: relative;
+    flex-grow: 1;
+    display: flex;
+    justify-content: space-between;
+  }
+  .axis-ticks span {
+    font-size: 11px;
+    color: #6b7280;
+    transform: translateX(50%);
+    display: inline-block;
+    padding-top: 6px;
+  }
+  .axis-ticks span:first-child { transform: translateX(0); padding-right: 4px; }
+  .axis-ticks span:last-child { transform: translateX(0); padding-right: -20px; margin-left: -20px; }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    margin-bottom: 4px;
+  }
+  .bar-label {
+    width: 170px;
+    flex-shrink: 0;
+    font-size: 12px;
+    color: #374151;
+    text-align: right;
+    padding-left: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bar-area {
+    position: relative;
+    flex-grow: 1;
+    height: 100%;
+    background: #f8fafc;
+    border-radius: 6px;
+  }
+  .bar-area .gridline {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: #eef1f6;
+  }
+  .bar {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    border-radius: 5px;
+    opacity: .9;
+    transition: right .2s, width .2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .bar span {
+    font-size: 10px;
+    color: #fff;
+    font-weight: bold;
+    white-space: nowrap;
+    padding: 0 4px;
+    text-shadow: 0 1px 2px rgba(0,0,0,.35);
+  }
+
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 4px;
+  }
+  .summary div {
+    flex: 1 1 150px;
+    background: #eef2ff;
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .summary span { display: block; font-size: 12px; color: #4b5563; margin-bottom: 5px; }
+  .summary strong { font-size: 18px; color: #3730a3; }
+
+  .hint {
+    font-size: 12px;
+    color: #6b7280;
+    line-height: 1.9;
+    margin-top: 12px;
+  }
+  .error { color: #dc2626; font-weight: bold; }
+</style>
+<script src="auth.js"></script>
+</head>
+<body>
+<div id="authUserBar"></div>
+<div class="container">
+
+  <a href="index.html" class="back-link">← بازگشت به منو</a>
+
+  <h1>تایم‌لاین قابل تنظیم پروژه</h1>
+  <p class="subtitle">شروع و پایان هر بخش را خودت تعیین کن.</p>
+
+  <div class="card">
+    <h2>تنظیمات بازه</h2>
+    <div class="controls">
+      <label>
+        شروع کل پروژه (هفته)
+        <input type="number" id="startWeek" value="1" min="0" step="0.5">
+      </label>
+      <label>
+        پایان کل پروژه (هفته)
+        <input type="number" id="endWeek" value="24" min="0" step="0.5">
+      </label>
+      <button id="applyBtn">اعمال و رسم</button>
+      <button class="ghost" id="resetBtn">بازنشانی</button>
+      <button class="add" id="addBtn">+ افزودن بخش</button>
+    </div>
+    <p class="hint">
+      با تغییر «پایان کل پروژه»، مقدار پایان همه بخش‌ها به همان عدد تغییر می‌کند (سپس می‌توانید هر بخش را دستی تغییر دهید).
+      هیچ بخشی نمی‌تواند پایانش از پایان کل پروژه بیشتر باشد.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>ورودی هر بخش (قابل ویرایش)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>بخش</th>
+          <th>ساعت</th>
+          <th>شروع (هفته)</th>
+          <th>پایان (هفته)</th>
+          <th>حذف</th>
+        </tr>
+      </thead>
+      <tbody id="editorBody"></tbody>
+    </table>
+    <p class="hint">
+      همه ستون‌ها (نام، ساعت، شروع، پایان) قابل ویرایش هستند. پایان هر بخش نمی‌تواند از پایان کل پروژه بیشتر باشد.
+    </p>
+  </div>
+
+  <div class="card">
+    <div class="summary">
+      <div><span>جمع نفر-ساعت</span><strong id="sumHours">—</strong></div>
+      <div><span>بازه پروژه</span><strong id="sumRange">—</strong></div>
+    </div>
+  </div>
+
+  <div class="card" id="timelineCard">
+    <h2>تایم‌لاین</h2>
+    <div class="timeline-wrap">
+      <div class="timeline-grid" id="timelineGrid"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // رنگ‌های پیش‌فرض برای آیتم‌های جدید
+  const defaultColors = ["#4f46e5","#0ea5e9","#14b8a6","#22c55e","#84cc16","#eab308","#f97316","#ef4444","#ec4899","#8b5cf6"];
+
+  let data = [
+    { name: "مدیریت پروژه",             hours: 118, color: "#4f46e5", start: 1,  end: 24 },
+    { name: "تحلیل و طراحی",            hours: 108, color: "#0ea5e9", start: 2,  end: 6  },
+    { name: "پایگاه داده",              hours: 80,  color: "#14b8a6", start: 4,  end: 7  },
+    { name: "Backend",                  hours: 330, color: "#22c55e", start: 5,  end: 14 },
+    { name: "Frontend",                 hours: 220, color: "#84cc16", start: 6,  end: 14 },
+    { name: "یکپارچه‌سازی کنترل پروژه", hours: 212, color: "#eab308", start: 12, end: 18 },
+    { name: "تست و QA",                 hours: 128, color: "#f97316", start: 16, end: 22 },
+    { name: "استقرار و نسخه‌گذاری",     hours: 56,  color: "#ef4444", start: 20, end: 23 },
+    { name: "مستندسازی و آموزش",        hours: 40,  color: "#ec4899", start: 21, end: 23 },
+    { name: "پشتیبانی",                 hours: 150, color: "#8b5cf6", start: 22, end: 26 }
+  ];
+
+  const fa = n => Number(n).toLocaleString("fa-IR");
+
+  const startWeekInput = document.getElementById("startWeek");
+  const endWeekInput   = document.getElementById("endWeek");
+  const editorBody     = document.getElementById("editorBody");
+  const timelineGrid   = document.getElementById("timelineGrid");
+
+  let renderQueued = false;
+  function scheduleRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(() => { renderQueued = false; renderAll(); });
+  }
+
+  // گرفتن پایان کل پروژه با اعتبارسنجی
+  function getProjectEnd() {
+    let v = parseFloat(endWeekInput.value);
+    if (isNaN(v) || v < 0) v = 0;
+    return v;
+  }
+  function getProjectStart() {
+    let v = parseFloat(startWeekInput.value);
+    if (isNaN(v) || v < 0) v = 0;
+    return v;
+  }
+
+  function buildEditor() {
+    editorBody.innerHTML = "";
+    data.forEach((d, i) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><span class="color-chip" style="background:${d.color}"></span>
+            <input type="text" class="name-input" value="${escapeHtml(d.name)}" data-idx="${i}">
+        </td>
+        <td><input type="number" class="hours-input" min="0" step="1" value="${d.hours}" data-idx="${i}"></td>
+        <td><input type="number" class="start-input" min="0" step="0.5" value="${d.start}" data-idx="${i}"></td>
+        <td><input type="number" class="end-input" min="0" step="0.5" value="${d.end}" data-idx="${i}"></td>
+        <td><button class="del-btn" data-idx="${i}" title="حذف">✕</button></td>
+      `;
+      editorBody.appendChild(tr);
+    });
+
+    // لیسنر نام
+    editorBody.querySelectorAll(".name-input").forEach(inp => {
+      inp.addEventListener("input", e => {
+        const idx = +e.target.dataset.idx;
+        data[idx].name = e.target.value;
+        scheduleRender();
+      });
+    });
+
+    // لیسنر ساعت
+    editorBody.querySelectorAll(".hours-input").forEach(inp => {
+      inp.addEventListener("input", e => {
+        const idx = +e.target.dataset.idx;
+        const v = parseFloat(e.target.value);
+        data[idx].hours = isNaN(v) || v < 0 ? 0 : v;
+        scheduleRender();
+      });
+    });
+
+    // لیسنر شروع
+    editorBody.querySelectorAll(".start-input").forEach(inp => {
+      inp.addEventListener("input", e => {
+        const idx = +e.target.dataset.idx;
+        const projEnd = getProjectEnd();
+        let v = parseFloat(e.target.value);
+        if (isNaN(v) || v < 0) v = 0;
+        // شروع نمی‌تواند از پایان کل پروژه بیشتر باشد
+        if (v > projEnd) {
+          v = projEnd;
+          e.target.value = v;
+          e.target.classList.add("invalid");
+        } else {
+          e.target.classList.remove("invalid");
+        }
+        data[idx].start = v;
+        // اگر end کمتر از start شد، اصلاح کن
+        if (data[idx].end < v) {
+          data[idx].end = v;
+          const endInp = editorBody.querySelector(`.end-input[data-idx="${idx}"]`);
+          if (endInp) endInp.value = v;
+        }
+        scheduleRender();
+      });
+    });
+
+    // لیسنر پایان هر بخش
+    editorBody.querySelectorAll(".end-input").forEach(inp => {
+      inp.addEventListener("input", e => {
+        const idx = +e.target.dataset.idx;
+        const projEnd = getProjectEnd();
+        let v = parseFloat(e.target.value);
+        if (isNaN(v) || v < 0) v = 0;
+        // پایان هر بخش نمی‌تواند از پایان کل پروژه بیشتر باشد
+        if (v > projEnd) {
+          v = projEnd;
+          e.target.value = v;
+          e.target.classList.add("invalid");
+        } else {
+          e.target.classList.remove("invalid");
+        }
+        // پایان نمی‌تواند کمتر از شروع باشد
+        if (v < data[idx].start) {
+          v = data[idx].start;
+          e.target.value = v;
+          e.target.classList.add("invalid");
+        }
+        data[idx].end = v;
+        scheduleRender();
+      });
+    });
+
+    // حذف
+    editorBody.querySelectorAll(".del-btn").forEach(btn => {
+      btn.addEventListener("click", e => {
+        const idx = +e.target.dataset.idx;
+        if (data.length <= 1) return;
+        data.splice(idx, 1);
+        buildEditor();
+        renderAll();
+      });
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+
+  function renderAll() {
+    const rangeStart = getProjectStart();
+    let rangeEnd     = getProjectEnd();
+    if (rangeEnd <= rangeStart) rangeEnd = rangeStart + 1;
+    const span = rangeEnd - rangeStart;
+
+    const totalHours = data.reduce((s, d) => s + (Number(d.hours) || 0), 0);
+
+    document.getElementById("sumHours").textContent  = fa(totalHours) + " ساعت";
+    document.getElementById("sumRange").textContent  = fa(rangeStart) + " تا " + fa(rangeEnd) + " هفته";
+
+    timelineGrid.innerHTML = "";
+
+    // Axis
+    const axisRow = document.createElement("div");
+    axisRow.className = "axis-row";
+
+    const spacer = document.createElement("div");
+    spacer.className = "axis-spacer";
+    axisRow.appendChild(spacer);
+
+    const ticksContainer = document.createElement("div");
+    ticksContainer.className = "axis-ticks";
+    
+    const tickCount = 8;
+    for (let i = 0; i <= tickCount; i++) {
+      const val = rangeStart + (span * i) / tickCount;
+      const s = document.createElement("span");
+      s.textContent = fa(Math.round(val)); 
+      if (i > 0 && i < tickCount) s.style.transform = "translateX(50%)";
+      ticksContainer.appendChild(s);
+    }
+    axisRow.appendChild(ticksContainer);
+    timelineGrid.appendChild(axisRow);
+
+    // Bars
+    data.forEach((d) => {
+      const row = document.createElement("div");
+      row.className = "bar-row";
+
+      const label = document.createElement("div");
+      label.className = "bar-label";
+      label.textContent = d.name;
+      label.title = d.name;
+
+      const area = document.createElement("div");
+      area.className = "bar-area";
+
+      for (let g = 0; g <= tickCount; g++) {
+        const gl = document.createElement("div");
+        gl.className = "gridline";
+        gl.style.right = (g / tickCount) * 100 + "%";
+        area.appendChild(gl);
+      }
+
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.style.background = d.color;
+
+      const leftPct  = ((d.start - rangeStart) / span) * 100;
+      const widthPct = ((d.end - d.start) / span) * 100;
+      const safeLeft  = Math.max(0, Math.min(100, leftPct));
+      const safeWidth = Math.max(0, Math.min(100 - safeLeft, widthPct));
+
+      bar.style.right = safeLeft + "%";
+      bar.style.width = safeWidth + "%";
+
+      if (safeWidth > 6) {
+        const sp = document.createElement("span");
+        sp.textContent = `${fa(d.hours)} ساعت`;
+        bar.appendChild(sp);
+      }
+      
+      bar.title = `${d.name}\nساعت: ${fa(d.hours)}\nشروع: هفته ${fa(d.start)}\nپایان: هفته ${fa(d.end)}`;
+
+      area.appendChild(bar);
+      row.appendChild(label);
+      row.appendChild(area);
+      timelineGrid.appendChild(row);
+    });
+  }
+
+  // وقتی پایان کل پروژه تغییر کرد، همه end ها را به آن مقدار بازنویسی کن
+  endWeekInput.addEventListener("change", () => {
+    const projEnd = getProjectEnd();
+    data.forEach((d, i) => {
+      d.end = projEnd;
+      // اگر شروع از پایان بیشتر شد، شروع را هم محدود کن
+      if (d.start > projEnd) d.start = projEnd;
+    });
+    buildEditor();
+    renderAll();
+  });
+
+  startWeekInput.addEventListener("input", scheduleRender);
+  endWeekInput.addEventListener("input", scheduleRender);
+  document.getElementById("applyBtn").addEventListener("click", () => {
+    const projEnd = getProjectEnd();
+    data.forEach((d) => {
+      if (d.end > projEnd) d.end = projEnd;
+      if (d.start > projEnd) d.start = projEnd;
+      if (d.end < d.start) d.end = d.start;
+    });
+    buildEditor();
+    renderAll();
+  });
+  
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    startWeekInput.value = 1;
+    endWeekInput.value = 26;
+    const defaults = [
+      {n:"مدیریت پروژه",             h:118, s:1,  e:24},
+      {n:"تحلیل و طراحی",            h:108, s:2,  e:6 },
+      {n:"پایگاه داده",              h:80,  s:4,  e:7 },
+      {n:"Backend",                  h:330, s:5,  e:14},
+      {n:"Frontend",                 h:220, s:6,  e:14},
+      {n:"یکپارچه‌سازی کنترل پروژه", h:212, s:12, e:18},
+      {n:"تست و QA",                 h:128, s:16, e:22},
+      {n:"استقرار و نسخه‌گذاری",     h:56,  s:20, e:23},
+      {n:"مستندسازی و آموزش",        h:40,  s:21, e:23},
+      {n:"پشتیبانی",                 h:150, s:22, e:26}
+    ];
+    data = defaults.map((d, i) => ({
+      name: d.n, hours: d.h, start: d.s, end: d.e,
+      color: defaultColors[i % defaultColors.length]
+    }));
+    buildEditor();
+    renderAll();
+  });
+
+  // افزودن بخش جدید
+  document.getElementById("addBtn").addEventListener("click", () => {
+    const projEnd = getProjectEnd();
+    const idx = data.length;
+    data.push({
+      name: "بخش جدید",
+      hours: 0,
+      color: defaultColors[idx % defaultColors.length],
+      start: projEnd > 0 ? Math.min(projEnd, getProjectStart()) : 0,
+      end: projEnd
+    });
+    buildEditor();
+    renderAll();
+  });
+
+  buildEditor();
+  renderAll();
+
+  // ============================================================
+  // احراز هویت
+  // ============================================================
+  window.Auth.requireAuth();
+  window.Auth.injectUserBar('authUserBar');
+</script>
+</body>
+</html>
