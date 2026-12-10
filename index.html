@@ -13,6 +13,7 @@ h1 { font-size: 2rem; font-weight: 700; color: #1e293b; text-align: center; marg
 .category { margin-bottom: 35px; }
 .category-title { font-size: 1.3rem; font-weight: 700; color: #1e293b; margin-bottom: 15px; padding-right: 15px; border-right: 5px solid #2563eb; }
 .category-title.general { border-right-color: #2563eb; }
+.category-title.personal { border-right-color: #dc2626; }
 .category-title.parking { border-right-color: #16a34a; }
 .category-title.ticket { border-right-color: #f59e0b; }
 .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
@@ -27,6 +28,8 @@ h1 { font-size: 2rem; font-weight: 700; color: #1e293b; text-align: center; marg
 .menu-card.parking-card:hover { border-color: #15803d; background: #dcfce7; }
 .menu-card.diag-card { border-color: #0ea5e9; background: #f0f9ff; }
 .menu-card.diag-card:hover { border-color: #0284c7; background: #e0f2fe; }
+.menu-card.daroo-card { border-color: #0ea5e9; background: #f0f9ff; }
+.menu-card.daroo-card:hover { border-color: #0284c7; background: #e0f2fe; }
 .empty-category { background: #fffbeb; border-radius: 16px; padding: 25px; text-align: center; color: #b45309; font-size: 0.95rem; border: 2px dashed #fcd34d; }
 .footer { text-align: center; margin-top: 30px; color: #94a3b8; font-size: 0.8rem; }
 @media (max-width: 550px) { .container { padding: 25px 15px; } .menu-grid { grid-template-columns: 1fr; } }
@@ -39,6 +42,7 @@ h1 { font-size: 2rem; font-weight: 700; color: #1e293b; text-align: center; marg
 <h1>🛠️ ابزارهای توسعه</h1>
 <p class="subtitle">ابزارهای کمکی برای تست و بررسی API</p>
 
+<!-- ===== عمومی ===== -->
 <div class="category">
 <h2 class="category-title general">📁 عمومی</h2>
 <div class="menu-grid">
@@ -101,6 +105,19 @@ h1 { font-size: 2rem; font-weight: 700; color: #1e293b; text-align: center; marg
 </div>
 </div>
 
+<!-- ===== شخصی ===== -->
+<div class="category">
+<h2 class="category-title personal">🔒 شخصی</h2>
+<div class="menu-grid">
+<a href="Daroo_v2.html" class="menu-card daroo-card">
+<span class="icon">💊</span>
+<div class="title">مدیریت داروها</div>
+<div class="desc">ثبت داروهای چند کاربر و گزارش مصرف روزانه</div>
+</a>
+</div>
+</div>
+
+<!-- ===== پارک حاشیه‌ای ===== -->
 <div class="category">
 <h2 class="category-title parking">🅿️ پارک حاشیه‌ای</h2>
 <div class="menu-grid">
@@ -117,6 +134,7 @@ h1 { font-size: 2rem; font-weight: 700; color: #1e293b; text-align: center; marg
 </div>
 </div>
 
+<!-- ===== کارت بلیت ===== -->
 <div class="category">
 <h2 class="category-title ticket">🎫 کارت بلیت</h2>
 <div class="empty-category">
@@ -124,7 +142,7 @@ h1 { font-size: 2rem; font-weight: 700; color: #1e293b; text-align: center; marg
 </div>
 </div>
 
-<div class="footer">نسخه ۲.۰ - توسعه‌دهنده: vahdani-d</div>
+<div class="footer">نسخه ۲.۱ - توسعه‌دهنده: vahdani-d</div>
 </div>
 <script>
   window.Auth.requireAuth();
