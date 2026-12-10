@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مدیریت داروهای روزانه</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tahoma', 'Segoe UI', sans-serif; }
+  body { background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); min-height: 100vh; padding: 20px; color: #0d47a1; }
+  .container { max-width: 1000px; margin: 0 auto; }
+  header { background: linear-gradient(135deg, #64b5f6, #2196f3); color: white; padding: 22px; border-radius: 20px; box-shadow: 0 8px 20px rgba(33,150,243,0.3); text-align: center; margin-bottom: 22px; position: relative; }
+  header h1 { font-size: 24px; margin-bottom: 6px; }
+  header p { font-size: 13px; opacity: 0.95; }
+  header .home-btn { position: absolute; top: 15px; left: 15px; background: rgba(255,255,255,0.25); color: white; border: none; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-size: 13px; font-family: inherit; font-weight: bold; text-decoration: none; }
+  header .home-btn:hover { background: rgba(255,255,255,0.4); }
+
+  /* ====== قفل صفحه ====== */
+  .lock-screen { position: fixed; inset: 0; background: linear-gradient(135deg, #1976d2, #0d47a1); z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .lock-screen.hidden { display: none; }
+  .lock-box { background: white; border-radius: 24px; padding: 35px 30px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+  .lock-box .lock-icon { font-size: 60px; margin-bottom: 15px; }
+  .lock-box h2 { color: #0d47a1; margin-bottom: 8px; font-size: 20px; }
+  .lock-box p { color: #78909c; font-size: 13px; margin-bottom: 20px; }
+  .lock-box input { width: 100%; padding: 13px 16px; border: 2px solid #bbdefb; border-radius: 12px; font-size: 16px; text-align: center; font-family: inherit; outline: none; letter-spacing: 4px; }
+  .lock-box input:focus { border-color: #2196f3; }
+  .lock-box button { width: 100%; padding: 13px; margin-top: 12px; background: linear-gradient(135deg, #42a5f5, #1976d2); color: white; border: none; border-radius: 12px; font-size: 15px; font-weight: bold; cursor: pointer; font-family: inherit; }
+  .lock-box button:hover { box-shadow: 0 6px 18px rgba(25,118,210,0.4); }
+  .lock-box .err { color: #c62828; font-size: 13px; margin-top: 10px; min-height: 18px; font-weight: bold; }
+  .lock-box .back-link { color: #1976d2; font-size: 12px; margin-top: 16px; cursor: pointer; text-decoration: underline; display: inline-block; }
+
+  /* ====== انتخاب کاربر ====== */
+  .user-select-screen { display: none; }
+  .user-select-screen.active { display: block; }
+  .user-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
+  .user-card { background: white; border-radius: 18px; padding: 25px 15px; text-align: center; cursor: pointer; box-shadow: 0 4px 12px rgba(33,150,243,0.15); border: 2px solid transparent; transition: all 0.25s; position: relative; }
+  .user-card:hover { transform: translateY(-4px); box-shadow: 0 10px 24px rgba(33,150,243,0.3); border-color: #42a5f5; }
+  .user-card .avatar { font-size: 50px; margin-bottom: 10px; }
+  .user-card .uname { font-size: 17px; font-weight: bold; color: #0d47a1; }
+  .user-card .ucount { font-size: 12px; color: #78909c; margin-top: 4px; }
+  .user-card .u-del { position: absolute; top: 8px; left: 8px; background: #ffcdd2; color: #c62828; border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 14px; font-weight: bold; }
+  .user-card .u-del:hover { background: #ef5350; color: white; }
+
+  .add-user-card { background: #e3f2fd; border: 2px dashed #64b5f6; border-radius: 18px; padding: 25px 15px; text-align: center; cursor: pointer; transition: all 0.25s; }
+  .add-user-card:hover { background: #bbdefb; }
+  .add-user-card .plus { font-size: 45px; color: #1976d2; font-weight: bold; }
+  .add-user-card .txt { font-size: 14px; color: #1565c0; font-weight: bold; margin-top: 5px; }
+
+  /* ====== صفحه داروها ====== */
+  .meds-screen { display: none; }
+  .meds-screen.active { display: block; }
+  .active-user-bar { display: flex; align-items: center; justify-content: space-between; background: white; border-radius: 14px; padding: 12px 18px; margin-bottom: 18px; box-shadow: 0 4px 12px rgba(33,150,243,0.12); flex-wrap: wrap; gap: 10px; }
+  .active-user-bar .who { font-size: 15px; font-weight: bold; color: #0d47a1; }
+  .active-user-bar .who .avatar-sm { font-size: 22px; margin-left: 6px; }
+  .active-user-bar .switch-btn { background: #e3f2fd; color: #1565c0; border: none; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: bold; font-family: inherit; }
+  .active-user-bar .switch-btn:hover { background: #bbdefb; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: white; padding: 15px; border-radius: 15px; text-align: center; box-shadow: 0 4px 12px rgba(33,150,243,0.15); border-top: 4px solid #42a5f5; cursor: pointer; transition: all 0.25s; position: relative; user-select: none; }
+  .stat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(33,150,243,0.3); }
+  .stat-card.active { background: linear-gradient(135deg, #42a5f5, #1976d2); border-top-color: #0d47a1; transform: translateY(-3px); }
+  .stat-card.active .num, .stat-card.active .label { color: white; }
+  .stat-card .num { font-size: 24px; font-weight: bold; color: #1976d2; transition: color 0.2s; }
+  .stat-card .label { font-size: 12px; color: #546e7a; margin-top: 4px; transition: color 0.2s; }
+
+  .section { background: white; border-radius: 18px; padding: 20px; margin-bottom: 18px; box-shadow: 0 6px 18px rgba(33,150,243,0.15); }
+  .section-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 18px; color: #1565c0; margin-bottom: 15px; padding-bottom: 12px; border-bottom: 2px dashed #bbdefb; flex-wrap: wrap; }
+  .section-title .title-text { display: flex; align-items: center; gap: 8px; }
+  .section-title .count-badge { background: #e3f2fd; color: #1565c0; font-size: 12px; padding: 4px 12px; border-radius: 20px; font-weight: bold; }
+
+  .med-list { display: flex; flex-direction: column; gap: 10px; }
+  .med-item { display: flex; align-items: center; justify-content: space-between; background: #f1f8ff; border-right: 5px solid #42a5f5; border-radius: 12px; padding: 12px 14px; gap: 10px; flex-wrap: wrap; }
+  .med-item.morning { border-right-color: #ff9800; }
+  .med-item.noon { border-right-color: #ffc107; }
+  .med-item.night { border-right-color: #3f51b5; }
+  .med-info { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 140px; }
+  .med-name { font-size: 15px; font-weight: bold; color: #0d47a1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .med-dose { font-size: 13px; color: #546e7a; }
+  .med-dose span { background: #bbdefb; padding: 2px 8px; border-radius: 8px; color: #0d47a1; font-weight: bold; }
+  .time-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; }
+  .time-badge.morning { background: #ffe0b2; color: #e65100; }
+  .time-badge.noon { background: #fff9c4; color: #f57f17; }
+  .time-badge.night { background: #c5cae9; color: #283593; }
+
+  .alarm-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #fff; border: 2px dashed #90caf9; border-radius: 10px; padding: 6px 10px; font-size: 12px; }
+  .alarm-box .lbl { color: #1976d2; font-weight: bold; }
+  .alarm-box input[type="time"] { padding: 5px 8px; border: 1.5px solid #bbdefb; border-radius: 8px; font-family: inherit; font-size: 13px; color: #0d47a1; outline: none; }
+  .alarm-switch { display: inline-flex; align-items: center; cursor: pointer; user-select: none; }
+  .alarm-switch input { display: none; }
+  .alarm-switch .track { width: 38px; height: 20px; background: #cfd8dc; border-radius: 20px; position: relative; transition: background 0.25s; }
+  .alarm-switch .track::after { content: ''; position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; background: white; border-radius: 50%; transition: transform 0.25s; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+  .alarm-switch input:checked + .track { background: #4caf50; }
+  .alarm-switch input:checked + .track::after { transform: translateX(-18px); }
+  .alarm-status { font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 10px; }
+  .alarm-status.on { background: #c8e6c9; color: #2e7d32; }
+  .alarm-status.off { background: #eceff1; color: #607d8b; }
+
+  .btn-delete { background: #ffcdd2; color: #c62828; border: none; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 17px; font-weight: bold; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .btn-delete:hover { background: #ef5350; color: white; }
+  .empty-msg { text-align: center; color: #90a4ae; padding: 20px; font-style: italic; }
+
+  .time-tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .time-tab { padding: 9px 16px; border-radius: 10px; border: 2px solid #bbdefb; background: white; cursor: pointer; font-size: 13px; font-weight: bold; color: #1976d2; font-family: inherit; }
+  .time-tab.active { background: linear-gradient(135deg, #42a5f5, #1976d2); color: white; border-color: #1976d2; }
+  .add-form { background: #e3f2fd; border-radius: 15px; padding: 18px; border: 2px dashed #64b5f6; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; }
+  .form-row input { padding: 11px 14px; border: 2px solid #bbdefb; border-radius: 10px; font-size: 14px; font-family: inherit; background: white; color: #0d47a1; outline: none; }
+  .form-row input:focus { border-color: #2196f3; }
+  .btn-add { background: linear-gradient(135deg, #42a5f5, #1976d2); color: white; border: none; padding: 11px 22px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: bold; font-family: inherit; }
+  .btn-add:hover { box-shadow: 0 6px 15px rgba(25,118,210,0.4); }
+
+  .report-textarea { width: 100%; min-height: 200px; padding: 14px; border: 2px solid #bbdefb; border-radius: 12px; font-family: 'Tahoma', monospace; font-size: 13px; line-height: 1.9; resize: vertical; color: #0d47a1; background: #f8fafc; }
+  .report-textarea:focus { outline: none; border-color: #2196f3; }
+  .report-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .btn-copy { background: #4caf50; color: white; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: bold; font-family: inherit; }
+  .btn-copy:hover { background: #388e3c; }
+
+  .data-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .btn-data { padding: 10px 18px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: bold; font-family: inherit; border: none; }
+  .btn-export { background: #16a34a; color: white; }
+  .btn-export:hover { background: #15803d; }
+  .btn-import { background: #f59e0b; color: white; }
+  .btn-import:hover { background: #d97706; }
+  .btn-ics { background: #fff3e0; color: #e65100; border: 2px solid #ffb74d; }
+  .btn-ics:hover { background: #ffe0b2; }
+
+  .toast { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%) translateY(100px); background: #1976d2; color: white; padding: 13px 26px; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.2); transition: transform 0.35s; z-index: 6000; font-weight: bold; max-width: 90vw; text-align: center; font-size: 14px; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .alarm-popup { position: fixed; inset: 0; background: rgba(13,71,161,0.85); z-index: 4000; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .alarm-popup.show { display: flex; }
+  .alarm-popup .box { background: white; border-radius: 20px; padding: 28px; text-align: center; max-width: 380px; width: 100%; }
+  .alarm-popup .box .bell { font-size: 55px; animation: ring 1s infinite; }
+  @keyframes ring { 0%,100%{transform:rotate(0)} 25%{transform:rotate(15deg)} 75%{transform:rotate(-15deg)} }
+  .alarm-popup .box h2 { color: #c62828; margin: 12px 0; font-size: 20px; }
+  .alarm-popup .box .med-name-big { font-size: 17px; color: #0d47a1; font-weight: bold; margin: 8px 0; }
+  .alarm-popup .box .med-dose-big { background: #e3f2fd; color: #1565c0; padding: 6px 14px; border-radius: 10px; display: inline-block; margin: 6px 0; }
+  .alarm-popup .box button { background: linear-gradient(135deg, #42a5f5, #1976d2); color: white; border: none; padding: 11px 28px; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; margin-top: 14px; font-family: inherit; }
+
+  @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } header h1 { font-size: 19px; } }
+</style>
+<script src="auth.js"></script>
+</head>
+<body>
+
+<!-- ========== قفل (فقط اگر Auth موجود نبود یا لاگین نبود) ========== -->
+<div class="lock-screen hidden" id="lockScreen">
+  <div class="lock-box">
+    <div class="lock-icon">🔐</div>
+    <h2>ورود به بخش داروها</h2>
+    <p>لطفاً رمز عبور را وارد کنید</p>
+    <input type="password" id="lockPass" placeholder="••••" onkeydown="if(event.key==='Enter')tryUnlock()" />
+    <button onclick="tryUnlock()">ورود</button>
+    <div class="err" id="lockErr"></div>
+    <div class="back-link" onclick="goToLogin()">← بازگشت به صفحه ورود</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ========== انتخاب کاربر ========== -->
+  <div class="user-select-screen" id="userSelectScreen">
+    <header>
+      <a href="index.html" class="home-btn">🏠 خانه</a>
+      <h1>💊 مدیریت داروها</h1>
+      <p>یک کاربر انتخاب کنید یا کاربر جدید اضافه کنید</p>
+    </header>
+
+    <div class="section">
+      <div class="section-title">
+        <div class="title-text">👥 کاربران</div>
+        <span class="count-badge" id="userCountBadge">0 کاربر</span>
+      </div>
+      <div class="user-grid" id="userGrid"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><div class="title-text">💾 داده‌ها</div></div>
+      <div class="data-actions">
+        <button class="btn-data btn-export" onclick="exportJSON()">⬇️ خروجی JSON</button>
+        <button class="btn-data btn-import" onclick="document.getElementById('importFile1').click()">⬆️ ورود JSON</button>
+        <input type="file" id="importFile1" accept=".json,application/json" style="display:none;" onchange="importJSON(event)" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== صفحه داروها ========== -->
+  <div class="meds-screen" id="medsScreen">
+    <header>
+      <a href="index.html" class="home-btn">🏠 خانه</a>
+      <h1>💊 داروهای روزانه</h1>
+      <p>مدیریت و گزارش مصرف داروها</p>
+    </header>
+
+    <div class="active-user-bar">
+      <div class="who"><span class="avatar-sm">👤</span><span id="activeUserName"></span></div>
+      <button class="switch-btn" onclick="backToUserSelect()">🔄 تغییر کاربر</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card active" data-filter="all" onclick="setFilter('all')">
+        <div class="num" id="statTotal">0</div><div class="label">کل داروها</div>
+      </div>
+      <div class="stat-card" data-filter="morning" onclick="setFilter('morning')">
+        <div class="num" id="statMorning">0</div><div class="label">🌅 صبح</div>
+      </div>
+      <div class="stat-card" data-filter="noon" onclick="setFilter('noon')">
+        <div class="num" id="statNoon">0</div><div class="label">☀️ ظهر</div>
+      </div>
+      <div class="stat-card" data-filter="night" onclick="setFilter('night')">
+        <div class="num" id="statNight">0</div><div class="label">🌙 شب</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <div class="title-text"><span id="listIcon">📋</span><span id="listTitle">همه داروها</span></div>
+        <span class="count-badge" id="listCount">0 دارو</span>
+      </div>
+      <div class="med-list" id="medList"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><div class="title-text">➕ افزودن داروی جدید</div></div>
+      <div class="time-tabs">
+        <button class="time-tab active" data-time="morning">🌅 صبح</button>
+        <button class="time-tab" data-time="noon">☀️ ظهر</button>
+        <button class="time-tab" data-time="night">🌙 شب</button>
+      </div>
+      <div class="add-form">
+        <div class="form-row">
+          <input type="text" id="medName" placeholder="نام دارو" />
+          <input type="text" id="medDose" placeholder="مقدار (مثلاً: نصف قرص)" />
+          <button class="btn-add" onclick="addMed()">افزودن</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <div class="title-text">📄 گزارش متنی (آماده کپی/پیامک)</div>
+      </div>
+      <textarea id="reportText" class="report-textarea" readonly></textarea>
+      <div class="report-actions">
+        <button class="btn-copy" onclick="copyReport()">📋 کپی گزارش</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><div class="title-text">💾 داده‌ها</div></div>
+      <div class="data-actions">
+        <button class="btn-data btn-export" onclick="exportJSON()">⬇️ خروجی JSON</button>
+        <button class="btn-data btn-import" onclick="document.getElementById('importFile2').click()">⬆️ ورود JSON</button>
+        <input type="file" id="importFile2" accept=".json,application/json" style="display:none;" onchange="importJSON(event)" />
+        <button class="btn-data btn-ics" onclick="downloadICS()">📅 تقویم گوشی</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="alarm-popup" id="alarmPopup">
+  <div class="box">
+    <div class="bell">🔔</div>
+    <h2>زمان مصرف دارو</h2>
+    <div class="med-name-big" id="alarmMedName"></div>
+    <div class="med-dose-big" id="alarmMedDose"></div>
+    <button onclick="dismissAlarm()">متوجه شدم ✓</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ============================================================
+  // ۱) محافظ اول: اگر لاگین نیست → برگرد به login.html
+  // ============================================================
+  function isLoggedIn() {
+    if (window.Auth && typeof window.Auth.isLoggedIn === "function") {
+      try { return !!window.Auth.isLoggedIn(); } catch (e) { return false; }
+    }
+    // اگر Auth نیست، از وجود نام کاربری در localStorage استفاده کن
+    return !!(localStorage.getItem("devtools_auth_user") || localStorage.getItem("auth_user"));
+  }
+
+  if (!isLoggedIn()) {
+    window.location.replace("login.html?redirect=" + encodeURIComponent("Daroo_v2.html"));
+    return;
+  }
+
+  // ============================================================
+  // ۲) کلیدها
+  // ============================================================
+  const STORAGE_KEY = "daroo_multi_v2";
+  const PASS_KEY = "daroo_pass";           // فقط fallback
+  const UNLOCK_KEY = "daroo_unlocked";     // فقط fallback
+  const DEFAULT_PASS = "1234";
+  const DEFAULT_TIME = { morning: "08:00", noon: "13:00", night: "21:00" };
+
+  let state = { users: [], activeUserId: null };
+  let currentTime = "morning";
+  let currentFilter = "all";
+  let firedToday = {};
+
+  // ============================================================
+  // ۳) قفل / رمز
+  // ============================================================
+  function goToLogin() {
+    window.location.replace("login.html?redirect=" + encodeURIComponent("Daroo_v2.html"));
+  }
+  window.goToLogin = goToLogin;
+
+  function localGetPass() { return localStorage.getItem(PASS_KEY) || DEFAULT_PASS; }
+
+  function isUnlocked() {
+    // اگر برنامه اصلی لاگین است → باز
+    if (isLoggedIn()) return true;
+    return sessionStorage.getItem(UNLOCK_KEY) === "1";
+  }
+
+  function setUnlocked() { sessionStorage.setItem(UNLOCK_KEY, "1"); }
+
+  function verifyPassword(pass) {
+    // اولویت با Auth اصلی
+    if (window.Auth && typeof window.Auth.verifyPassword === "function") {
+      try {
+        const r = window.Auth.verifyPassword(pass);
+        if (r && typeof r === "object" && "ok" in r) return !!r.ok;
+        return !!r;
+      } catch (e) { /* در صورت خطا، fallback */ }
+    }
+    // اگر Auth.login داریم می‌توان امتحان کرد ولی بهتر است verifyPassword در auth.js اضافه شود
+    return (pass || "").trim() === localGetPass();
+  }
+
+  window.tryUnlock = function () {
+    const input = document.getElementById("lockPass");
+    const v = input.value;
+
+    if (verifyPassword(v)) {
+      setUnlocked();
+      document.getElementById("lockScreen").classList.add("hidden");
+      document.getElementById("lockErr").textContent = "";
+      initAfterUnlock();
+    } else {
+      document.getElementById("lockErr").textContent = "❌ رمز اشتباه — بازگشت به صفحه ورود...";
+      setTimeout(goToLogin, 900);
+    }
+  };
+
+  // ============================================================
+  // ۴) ذخیره/بارگذاری داده
+  // ============================================================
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+        if (!Array.isArray(state.users)) state.users = [];
+      } else {
+        state = { users: [], activeUserId: null };
+      }
+    } catch (e) { state = { users: [], activeUserId: null }; }
+  }
+  function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function uid() { return "u_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7); }
+  function getActiveUser() { return state.users.find(u => u.id === state.activeUserId) || null; }
+
+  // ============================================================
+  // ۵) Toast
+  // ============================================================
+  let toastTimer;
+  window.showToast = function (msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2500);
+  };
+
+  function escapeHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  // ============================================================
+  // ۶) صفحه انتخاب کاربر
+  // ============================================================
+  function renderUserSelect() {
+    const grid = document.getElementById("userGrid");
+    document.getElementById("userCountBadge").textContent = state.users.length + " کاربر";
+
+    if (!state.users.length) {
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#78909c;padding:20px;">هنوز کاربری ثبت نشده — با دکمه پایین اولین کاربر را اضافه کنید</div>';
+    } else {
+      grid.innerHTML = state.users.map(u => {
+        const total = (u.meds?.morning?.length || 0) + (u.meds?.noon?.length || 0) + (u.meds?.night?.length || 0);
+        return '<div class="user-card" onclick="selectUser(\'' + u.id + '\')">' +
+          '<button class="u-del" onclick="event.stopPropagation();deleteUser(\'' + u.id + '\')" title="حذف">✕</button>' +
+          '<div class="avatar">👤</div>' +
+          '<div class="uname">' + escapeHtml(u.name) + '</div>' +
+          '<div class="ucount">' + total + ' دارو</div>' +
+        '</div>';
+      }).join("");
+    }
+
+    const addCard = document.createElement("div");
+    addCard.className = "add-user-card";
+    addCard.onclick = addUserPrompt;
+    addCard.innerHTML = '<div class="plus">+</div><div class="txt">افزودن کاربر جدید</div>';
+    grid.appendChild(addCard);
+  }
+
+  window.selectUser = function (id) {
+    state.activeUserId = id;
+    saveState();
+    showMedsScreen();
+  };
+
+  window.backToUserSelect = function () {
+    state.activeUserId = null;
+    saveState();
+    document.getElementById("medsScreen").classList.remove("active");
+    document.getElementById("userSelectScreen").classList.add("active");
+    renderUserSelect();
+  };
+
+  window.addUserPrompt = function () {
+    const name = prompt("نام کاربر جدید را وارد کنید:");
+    if (!name) return;
+    const n = name.trim();
+    if (!n) return;
+    if (state.users.some(u => u.name === n)) { alert("این نام قبلاً وجود دارد"); return; }
+    state.users.push({ id: uid(), name: n, meds: { morning: [], noon: [], night: [] } });
+    saveState();
+    renderUserSelect();
+    showToast("✅ کاربر «" + n + "» اضافه شد");
+  };
+
+  window.deleteUser = function (id) {
+    const u = state.users.find(x => x.id === id);
+    if (!u) return;
+    if (!confirm("کاربر «" + u.name + "» و همه داروهایش حذف شود؟")) return;
+    state.users = state.users.filter(x => x.id !== id);
+    if (state.activeUserId === id) state.activeUserId = null;
+    saveState();
+    renderUserSelect();
+    showToast("کاربر حذف شد");
+  };
+
+  // ============================================================
+  // ۷) صفحه داروها
+  // ============================================================
+  function showMedsScreen() {
+    document.getElementById("userSelectScreen").classList.remove("active");
+    document.getElementById("medsScreen").classList.add("active");
+    renderMedsScreen();
+  }
+
+  window.setFilter = function (f) {
+    currentFilter = f;
+    document.querySelectorAll(".stat-card").forEach(c => {
+      c.classList.toggle("active", c.dataset.filter === f);
+    });
+    renderMedsScreen();
+  };
+
+  function renderMedsScreen() {
+    const u = getActiveUser();
+    if (!u) { backToUserSelect(); return; }
+
+    document.getElementById("activeUserName").textContent = u.name;
+
+    const m = u.meds || { morning: [], noon: [], night: [] };
+    document.getElementById("statMorning").textContent = (m.morning || []).length;
+    document.getElementById("statNoon").textContent = (m.noon || []).length;
+    document.getElementById("statNight").textContent = (m.night || []).length;
+    document.getElementById("statTotal").textContent =
+      (m.morning?.length || 0) + (m.noon?.length || 0) + (m.night?.length || 0);
+
+    const titles = {
+      all: { icon: "📋", title: "همه داروها" },
+      morning: { icon: "🌅", title: "داروهای صبح" },
+      noon: { icon: "☀️", title: "داروهای ظهر" },
+      night: { icon: "🌙", title: "داروهای شب" }
+    };
+    document.getElementById("listIcon").textContent = titles[currentFilter].icon;
+    document.getElementById("listTitle").textContent = titles[currentFilter].title;
+
+    let items = [];
+    if (currentFilter === "all") {
+      ["morning", "noon", "night"].forEach(t => {
+        (m[t] || []).forEach(med => items.push({ ...med, _time: t }));
+      });
+    } else {
+      (m[currentFilter] || []).forEach(med => items.push({ ...med, _time: currentFilter }));
+    }
+
+    document.getElementById("listCount").textContent = items.length + " دارو";
+
+    const container = document.getElementById("medList");
+    if (!items.length) {
+      container.innerHTML = '<div class="empty-msg">هیچ دارویی ثبت نشده است</div>';
+    } else {
+      const tl = {
+        morning: { t: "صبح", c: "morning" },
+        noon: { t: "ظهر", c: "noon" },
+        night: { t: "شب", c: "night" }
+      };
+      container.innerHTML = items.map(med => {
+        const timeBadge = currentFilter === "all"
+          ? `<span class="time-badge ${tl[med._time].c}">${tl[med._time].t}</span>` : "";
+        const alarmOn = !!med.alarmOn;
+        const alarmTime = med.alarmTime || DEFAULT_TIME[med._time];
+        return `<div class="med-item ${med._time}">
+          <div class="med-info">
+            <div class="med-name">${timeBadge}💊 ${escapeHtml(med.name)}</div>
+            <div class="med-dose">مقدار: <span>${escapeHtml(med.dose)}</span></div>
+          </div>
+          <div class="alarm-box">
+            <span class="lbl">⏰</span>
+            <input type="time" value="${alarmTime}" onchange="setAlarmTime('${med._time}', ${med.id}, this.value)" />
+            <label class="alarm-switch">
+              <input type="checkbox" ${alarmOn ? "checked" : ""} onchange="toggleAlarm('${med._time}', ${med.id}, this.checked)" />
+              <span class="track"></span>
+            </label>
+            <span class="alarm-status ${alarmOn ? "on" : "off"}">${alarmOn ? "فعال" : "خاموش"}</span>
+          </div>
+          <button class="btn-delete" onclick="deleteMed('${med._time}', ${med.id})">×</button>
+        </div>`;
+      }).join("");
+    }
+
+    renderReport();
+  }
+
+  window.addMed = function () {
+    const u = getActiveUser();
+    if (!u) return;
+    const nameInput = document.getElementById("medName");
+    const doseInput = document.getElementById("medDose");
+    const name = nameInput.value.trim();
+    const dose = doseInput.value.trim();
+    if (!name || !dose) { showToast("⚠️ نام و مقدار را وارد کنید"); return; }
+
+    if (!u.meds[currentTime]) u.meds[currentTime] = [];
+    u.meds[currentTime].push({
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      name, dose,
+      alarmOn: false,
+      alarmTime: DEFAULT_TIME[currentTime]
+    });
+    saveState();
+    nameInput.value = ""; doseInput.value = "";
+    nameInput.focus();
+    renderMedsScreen();
+    const tn = { morning: "صبح", noon: "ظهر", night: "شب" }[currentTime];
+    showToast("✅ دارو به لیست " + tn + " اضافه شد");
+  };
+
+  window.deleteMed = function (time, id) {
+    const u = getActiveUser();
+    if (!u) return;
+    if (!confirm("این دارو حذف شود؟")) return;
+    u.meds[time] = (u.meds[time] || []).filter(m => m.id !== id);
+    saveState();
+    renderMedsScreen();
+    showToast("🗑️ دارو حذف شد");
+  };
+
+  window.toggleAlarm = function (time, id, checked) {
+    const u = getActiveUser();
+    if (!u) return;
+    const med = (u.meds[time] || []).find(m => m.id === id);
+    if (!med) return;
+    med.alarmOn = checked;
+    if (checked) {
+      if (!med.alarmTime) med.alarmTime = DEFAULT_TIME[time];
+      requestNotifyPermission();
+      showToast("🔔 آلارم «" + med.name + "» فعال شد");
+    } else {
+      showToast("🔕 آلارم غیرفعال شد");
+    }
+    saveState();
+    renderMedsScreen();
+  };
+
+  window.setAlarmTime = function (time, id, val) {
+    const u = getActiveUser();
+    if (!u) return;
+    const med = (u.meds[time] || []).find(m => m.id === id);
+    if (!med) return;
+    med.alarmTime = val;
+    saveState();
+    showToast("⏰ ساعت روی " + val + " تنظیم شد");
+    renderMedsScreen();
+  };
+
+  function requestNotifyPermission() {
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission();
+    }
+  }
+
+  // ============================================================
+  // ۸) گزارش متنی
+  // ============================================================
+  function renderReport() {
+    const u = getActiveUser();
+    const box = document.getElementById("reportText");
+    if (!u) { box.value = ""; return; }
+
+    const lines = [];
+    lines.push("💊 گزارش دارویی: " + u.name);
+    lines.push("📅 " + new Date().toLocaleDateString("fa-IR"));
+    lines.push("─────────────────");
+
+    const groups = [
+      { key: "morning", title: "🌅 صبح" },
+      { key: "noon", title: "☀️ ظهر" },
+      { key: "night", title: "🌙 شب" }
+    ];
+    let total = 0;
+    groups.forEach(g => {
+      const meds = u.meds[g.key] || [];
+      if (!meds.length) return;
+      lines.push("");
+      lines.push(g.title + ":");
+      meds.forEach(m => {
+        lines.push("  • " + m.name + " — " + m.dose);
+        total++;
+      });
+    });
+
+    if (total === 0) {
+      lines.push("");
+      lines.push("(هیچ دارویی ثبت نشده است)");
+    }
+
+    lines.push("");
+    lines.push("─────────────────");
+    lines.push("مجموع: " + total + " دارو");
+    box.value = lines.join("\n");
+  }
+
+  window.copyReport = function () {
+    const box = document.getElementById("reportText");
+    box.select();
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(box.value).then(() => showToast("📋 گزارش کپی شد"));
+    } else {
+      document.execCommand("copy");
+      showToast("📋 گزارش کپی شد");
+    }
+  };
+
+  // ============================================================
+  // ۹) خروجی / ورود JSON
+  // ============================================================
+  window.exportJSON = function () {
+    if (!state.users.length) { showToast("⚠️ داده‌ای برای خروجی نیست"); return; }
+    const payload = {
+      app: "daroo-multi",
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      users: state.users
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "daroo-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("⬇️ فایل خروجی دانلود شد");
+  };
+
+  window.importJSON = function (ev) {
+    const f = ev.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = function (e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        let users;
+        if (Array.isArray(parsed)) users = parsed;
+        else if (parsed && Array.isArray(parsed.users)) users = parsed.users;
+        else throw new Error("ساختار فایل معتبر نیست");
+
+        users = users.filter(u => u && u.name).map(u => ({
+          id: u.id || uid(),
+          name: String(u.name),
+          meds: {
+            morning: Array.isArray(u.meds?.morning) ? u.meds.morning.map(normMed) : [],
+            noon: Array.isArray(u.meds?.noon) ? u.meds.noon.map(normMed) : [],
+            night: Array.isArray(u.meds?.night) ? u.meds.night.map(normMed) : []
+          }
+        }));
+
+        if (!users.length) throw new Error("کاربر معتبری یافت نشد");
+
+        const mode = confirm("تأیید = جایگزینی کامل\nلغو = ادغام با داده‌های فعلی");
+        if (mode) {
+          state.users = users;
+          state.activeUserId = null;
+        } else {
+          const existing = new Set(state.users.map(u => u.id));
+          users.forEach(u => {
+            if (existing.has(u.id)) u.id = uid();
+            state.users.push(u);
+          });
+        }
+        saveState();
+        renderUserSelect();
+        document.getElementById("medsScreen").classList.remove("active");
+        document.getElementById("userSelectScreen").classList.add("active");
+        showToast("⬆️ " + users.length + " کاربر بارگذاری شد");
+      } catch (err) {
+        alert("❌ خطا: " + err.message);
+      }
+    };
+    r.readAsText(f);
+    ev.target.value = "";
+  };
+
+  function normMed(m) {
+    return {
+      id: m.id || Date.now() + Math.random(),
+      name: String(m.name || ""),
+      dose: String(m.dose || ""),
+      alarmOn: !!m.alarmOn,
+      alarmTime: m.alarmTime || null
+    };
+  }
+
+  // ============================================================
+  // ۱۰) تقویم ICS
+  // ============================================================
+  function pad(n) { return String(n).padStart(2, "0"); }
+  window.downloadICS = function () {
+    const u = getActiveUser();
+    if (!u) return;
+    const all = [];
+    ["morning", "noon", "night"].forEach(t => {
+      (u.meds[t] || []).forEach(m => { if (m.alarmOn) all.push({ ...m, _time: t }); });
+    });
+    if (!all.length) { showToast("⚠️ هیچ آلارم فعالی نیست"); return; }
+
+    const now = new Date();
+    const y = now.getFullYear(), mo = pad(now.getMonth() + 1), d = pad(now.getDate());
+    const tn = { morning: "صبح", noon: "ظهر", night: "شب" };
+
+    let ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MedApp//FA//EN\r\nCALSCALE:GREGORIAN\r\n";
+    all.forEach(m => {
+      const tm = (m.alarmTime || DEFAULT_TIME[m._time]).replace(":", "") + "00";
+      const start = `${y}${mo}${d}T${tm}`;
+      ics += "BEGIN:VEVENT\r\n";
+      ics += `UID:med-${m.id}-${Date.now()}@medapp\r\n`;
+      ics += `DTSTAMP:${y}${mo}${d}T000000\r\n`;
+      ics += `DTSTART:${start}\r\n`;
+      ics += `DTEND:${start}\r\n`;
+      ics += `SUMMARY:${u.name} - ${m.name} (${tn[m._time]})\r\n`;
+      ics += `DESCRIPTION:مقدار: ${m.dose}\r\n`;
+      ics += "RRULE:FREQ=DAILY\r\n";
+      ics += "BEGIN:VALARM\r\nTRIGGER:-PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:زمان مصرف دارو\r\nEND:VALARM\r\n";
+      ics += "END:VEVENT\r\n";
+    });
+    ics += "END:VCALENDAR\r\n";
+
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "alarms-" + u.name + ".ics";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("📅 فایل تقویم دانلود شد");
+  };
+
+  // ============================================================
+  // ۱۱) آلارم زمان‌بندی
+  // ============================================================
+  function checkAlarms() {
+    const now = new Date();
+    const nowStr = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    const todayKey = now.toDateString();
+
+    state.users.forEach(u => {
+      ["morning", "noon", "night"].forEach(t => {
+        (u.meds[t] || []).forEach(med => {
+          if (!med.alarmOn) return;
+          const at = med.alarmTime || DEFAULT_TIME[t];
+          if (at !== nowStr) return;
+          const key = todayKey + "_" + u.id + "_" + t + "_" + med.id + "_" + nowStr;
+          if (firedToday[key]) return;
+          firedToday[key] = true;
+          fireAlarm(med, u.name);
+        });
+      });
+    });
+
+    Object.keys(firedToday).forEach(k => {
+      if (!k.startsWith(todayKey)) delete firedToday[k];
+    });
+  }
+
+  let alarmQueue = [];
+  let showingAlarm = false;
+
+  function fireAlarm(med, userName) {
+    if ("Notification" in window && Notification.permission === "granted") {
+      try {
+        new Notification("⏰ زمان مصرف دارو — " + userName, {
+          body: med.name + " — " + med.dose,
+          tag: "med-" + med.id
+        });
+      } catch (e) {}
+    }
+    alarmQueue.push({ med, userName });
+    if (!showingAlarm) showNextAlarm();
+    playBeep();
+  }
+
+  function showNextAlarm() {
+    if (!alarmQueue.length) { showingAlarm = false; return; }
+    showingAlarm = true;
+    const item = alarmQueue.shift();
+    document.getElementById("alarmMedName").textContent = "👤 " + item.userName + " — 💊 " + item.med.name;
+    document.getElementById("alarmMedDose").textContent = "مقدار: " + item.med.dose;
+    document.getElementById("alarmPopup").classList.add("show");
+  }
+
+  window.dismissAlarm = function () {
+    document.getElementById("alarmPopup").classList.remove("show");
+    setTimeout(showNextAlarm, 200);
+  };
+
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.9);
+    } catch (e) {}
+  }
+
+  // ============================================================
+  // ۱۲) تب‌های زمان
+  // ============================================================
+  document.querySelectorAll(".time-tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".time-tab").forEach(t => t.classList.remove("active"));
+      tab.classList.add("active");
+      currentTime = tab.dataset.time;
+    });
+  });
+
+  document.getElementById("medDose").addEventListener("keypress", e => {
+    if (e.key === "Enter") addMed();
+  });
+
+  // ============================================================
+  // ۱۳) راه‌اندازی
+  // ============================================================
+  function initAfterUnlock() {
+    loadState();
+    if (state.activeUserId && getActiveUser()) {
+      document.getElementById("userSelectScreen").classList.remove("active");
+      document.getElementById("medsScreen").classList.add("active");
+      renderMedsScreen();
+    } else {
+      document.getElementById("userSelectScreen").classList.add("active");
+      document.getElementById("medsScreen").classList.remove("active");
+      renderUserSelect();
+    }
+    requestNotifyPermission();
+    setInterval(checkAlarms, 15000);
+    checkAlarms();
+  }
+
+  // شروع
+  if (isUnlocked()) {
+    document.getElementById("lockScreen").classList.add("hidden");
+    initAfterUnlock();
+  } else {
+    // اگر Auth سراسری هست ولی لاگین نیست → مستقیم به login
+    if (window.Auth && typeof window.Auth.isLoggedIn === "function" && !window.Auth.isLoggedIn()) {
+      goToLogin();
+      return;
+    }
+    // در غیر این صورت صفحه قفل را نشان بده
+    document.getElementById("lockScreen").classList.remove("hidden");
+    setTimeout(() => document.getElementById("lockPass").focus(), 200);
+  }
+})();
+</script>
+
+</body>
+</html>
